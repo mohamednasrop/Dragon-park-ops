@@ -35,7 +35,7 @@ th{background:#efe8d4}td select{width:100%;padding:4px}
 .fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
 .fm label,.ta{display:flex;flex-direction:column;gap:3px;font-size:13px;margin-bottom:8px}
 textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;width:100%;min-height:62px}
-@page{size:A4;margin:12mm}
+@page{size:A4;margin:12mm}.prt{display:none}@media print{body.psh .ed{display:none!important}body.psh .prt{display:block!important}}
 @media print{header,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{border:0;padding:0;margin:0;max-width:none}}
 </style></head><body>
 <header><b id="hb"></b><nav id="nav"></nav><span id="sy" style="font-size:12px;color:#cfe6eb"></span><span id="hp" style="margin-inline-start:auto;font-size:13px;color:#cfe6eb"></span><button class="b g" style="padding:3px 10px" onclick="logout()">خروج</button></header>
@@ -63,7 +63,7 @@ const HERO=`<svg viewBox="0 0 900 170" preserveAspectRatio="xMidYMid slice" xmln
 <path d="M380 126C400 70 430 70 450 110S495 60 525 100S570 126 590 126" fill="none" stroke="#f7d27a" stroke-width="4"/><path d="M405 86v40M450 110v16M490 80v46M525 100v26" stroke="#0a2d2b" stroke-width="2"/>
 <path d="M240 52C280 18 310 70 350 40S410 30 440 46" fill="none" stroke="#1f9d6b" stroke-width="9" stroke-linecap="round"/><path d="M318 46l-10-30 30 14 14-18 4 30z" fill="#27b07a"/><path d="M440 46l24-9-4 13 11 6-26 2z" fill="#1f9d6b"/><circle cx="455" cy="43" r="1.8" fill="#fff"/>
 <path d="M0 150Q75 140 150 150T300 150T450 150T600 150T750 150T900 150V170H0z" fill="#2c7fa0" opacity=".85"/></svg>`;
-const tmOf=(id,d)=>{const k=wkOf(d);return ((S.shifts[k]||{})[id]||{})['t'+nd(k,d)]||''};
+const tmOf=(id,d)=>{const k=wkOf(d);return isWork(shiftOf(id,d))?(((S.shifts[k]||{})[id]||{})['t'+nd(k,d)]||''):''};
 const gimg=(g,c)=>g.img?`<img class="${c}" src="${g.img}">`:`<div class="${c} ph">🎢</div>`;
 let adm=true,canW=true;
 const DEFSH=[{n:'صباحي',c:'#e8a317',w:1},{n:'مسائي',c:'#2f7fc1',w:1},{n:'إجازة',c:'#8a8f98',w:0},{n:'إجازة أسبوعية',c:'#6c757d',w:0},{n:'إجازة سنوية',c:'#2e9e5b',w:0},{n:'إجازة مرضية',c:'#d64545',w:0},{n:'إجازة عارضة',c:'#e0762b',w:0},{n:'غياب',c:'#8e2430',w:0}];
@@ -79,7 +79,7 @@ function optList(v,T){const L=['',...T.map(t=>t.n)];if(v&&!L.includes(v))L.push(
 function lock(){let ok=canW;if(ok&&tab in NEED&&!adm){const k=NEED[tab];ok=!!k&&P(k)}
  const ar=tab=='arch'&&!adm;
  if(!ok||ar)$('#m').querySelectorAll(!ok?'input,select,button,textarea':'input[type=file]').forEach(e=>{if(!e.classList.contains('nv')&&!e.closest('.nv'))e.disabled=true});
- if(!ok)$('#m').insertAdjacentHTML('afterbegin','<p class="muted">عرض فقط: لا تملك صلاحية تعديل هذه الصفحة. يمنحك المالك الصلاحية من تبويب المشرفين.</p>')}
+ if(!ok)$('#m').insertAdjacentHTML('afterbegin','<p class="muted noprint">عرض فقط: لا تملك صلاحية تعديل هذه الصفحة. يمنحك المالك الصلاحية من تبويب المشرفين.</p>')}
 const PR=()=>'إعداد / '+esc(S.co.role||'مشرف التشغيل')+': '+esc(S.co.prep||'محمد علي محمود');
 const E=id=>S.emps.find(e=>e.id==id),G=id=>S.games.find(g=>g.id==id);
 let DB=null,syn={},RC={},tm=null,ready=0,loading=0,dirty=0,net='';
@@ -161,20 +161,21 @@ emps(){return `<h2>الموظفين</h2><div class="row"><input id="en" placehol
  ${S.emps.length?'':'<p class="muted">لا يوجد موظفون بعد.</p>'}
  <div class="grid">${S.emps.map(e=>`<div class="card emp">${av(e,1)}<div style="flex:1"><b>${esc(e.name)}</b><div class="muted">${esc(e.role||'')}</div>
  <label class="x" style="color:var(--pri)">تغيير الصورة<input type="file" accept="image/*" class="hide" onchange="chPhoto('${e.id}',this.files[0])"></label> <button class="x" style="color:var(--pri)" onclick="renE('${e.id}')">تعديل الاسم</button> <button class="x" onclick="delE('${e.id}')">حذف</button></div></div>`).join('')}</div>`},
-day(){return `<h2>توزيع الموظفين على الألعاب</h2>${dateBar('mv')}<div class="muted" style="margin-bottom:10px">${DN[di(day)]} ${day}</div>
+day(){return `<h2>توزيع الموظفين على الألعاب</h2>${dateBar('mv')}<div class="muted" style="margin-bottom:10px">${DN[di(day)]} ${day}</div>${S.emps.some(e=>isWork(shiftOf(e.id,day)))?'':'<p style="color:#b3261e">لا يوجد موظفون على شفت عمل في هذا اليوم. سجّل الشفتات أولاً من تبويب الشفتات.</p>'}
  <div class="row noprint"><button class="b a" onclick="copyPrev()">نسخ توزيع اليوم السابق</button></div>
  ${S.games.length?'':'<p class="muted">أضف الألعاب والموظفين أولاً من تبويب الألعاب والموظفين.</p>'}
  <div class="grid">${S.games.map(g=>{const a=(S.assign[day]||{})[g.id]||[];
  return `<div class="card"><h3><span style="display:flex;gap:8px;align-items:center">${g.img?`<img class="gt" src="${g.img}">`:''}${esc(g.name)}</span><span class="muted">${a.length}</span></h3>
- ${a.map(id=>E(id)?`<span class="chip">${av(E(id))}${esc(E(id).name)}<select style="padding:1px;font-size:12px" onchange="setRole('${g.id}','${id}',this.value)">${roles(g).map(x=>`<option ${x==rl(g.id,id)?'selected':''}>${esc(x)}</option>`).join('')}</select><button class="x" onclick="unas('${g.id}','${id}')">×</button></span>`:'').join('')}
- <select id="rs-${g.id}" title="الوظيفة" style="margin-bottom:6px">${roles(g).map(x=>`<option>${esc(x)}</option>`).join('')}</select> <select title="الموظف" onchange="as('${g.id}',this.value,$('#rs-${g.id}').value)"><option value="">+ إضافة موظف</option>${S.emps.filter(e=>!a.includes(e.id)).map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></div>`}).join('')}</div>`},
+ ${a.map(id=>E(id)?`<span class="chip">${av(E(id))}${esc(E(id).name)}${isWork(shiftOf(id,day))?'':'<span title="ليس على شفت عمل اليوم" style="color:#b3261e"> ⚠</span>'}<select style="padding:1px;font-size:12px" onchange="setRole('${g.id}','${id}',this.value)">${roles(g).map(x=>`<option ${x==rl(g.id,id)?'selected':''}>${esc(x)}</option>`).join('')}</select><button class="x" onclick="unas('${g.id}','${id}')">×</button></span>`:'').join('')}
+ <select id="rs-${g.id}" title="الوظيفة" style="margin-bottom:6px">${roles(g).map(x=>`<option>${esc(x)}</option>`).join('')}</select> <select title="الموظف" onchange="as('${g.id}',this.value,$('#rs-${g.id}').value)"><option value="">+ إضافة موظف</option>${S.emps.filter(e=>!a.includes(e.id)&&isWork(shiftOf(e.id,day))).map(e=>`<option value="${e.id}">${esc(e.name)} · ${esc(shiftOf(e.id,day))}</option>`).join('')}</select></div>`}).join('')}</div>`},
 shifts(){const K=wdays(wk),T=stypes();
- return `<h2>شفتات الأسبوع</h2><div class="row noprint"><button class="b g nv" onclick="pvWk()">الأسبوع السابق</button><label class="nv">من <input class="nv" type="date" value="${wk}" onchange="setWs(this.value)"></label><label class="nv">إلى <input class="nv" type="date" value="${endOf(wk)}" onchange="setWe(this.value)"></label><button class="b g nv" onclick="wk=add(endOf(wk),1);render()">الأسبوع التالي</button><button class="b a" onclick="copyWk()">نسخ من الأسبوع السابق</button></div>
+ return `<div class="ed"><h2>شفتات الأسبوع</h2><div class="row noprint"><button class="b g nv" onclick="pvWk()">الأسبوع السابق</button><label class="nv">من <input class="nv" type="date" value="${wk}" onchange="setWs(this.value)"></label><label class="nv">إلى <input class="nv" type="date" value="${endOf(wk)}" onchange="setWe(this.value)"></label><button class="b g nv" onclick="wk=add(endOf(wk),1);render()">الأسبوع التالي</button><button class="b a" onclick="copyWk()">نسخ من الأسبوع السابق</button><button class="b nv" onclick="printSh()">📄 تقرير PDF للأسبوع</button></div>
  ${S.emps.length?'':'<p class="muted">أضف الموظفين أولاً.</p>'}
  <div class="ov"><table><tr><th>الموظف</th>${K.map(i=>`<th>${DN[di(add(wk,i))]}<div class="muted">${add(wk,i).slice(5)}</div></th>`).join('')}</tr>
- ${S.emps.map(e=>`<tr><td><div class="emp">${av(e)}${esc(e.name)}</div></td>${K.map(i=>{const w=(S.shifts[wk]||{})[e.id]||{},v=w[i]||'',c=colOf(v);return `<td style="${c?'background:'+c+'40':''}"><select onchange="setSh('${e.id}',${i},this.value)">${optList(v,T)}</select><input type="time" title="وقت الحضور" value="${w['t'+i]||''}" onchange="setT('${e.id}',${i},this.value)" style="width:100%;margin-top:3px;padding:3px"><input placeholder="ملاحظة / استئذان" value="${esc(w['n'+i]||'')}" onchange="setN('${e.id}',${i},this.value)" style="width:100%;margin-top:3px;padding:3px;font-size:12px"></td>`}).join('')}</tr>`).join('')}</table></div>
- <h3 style="margin-top:18px">أنواع الشفتات والإجازات والألوان</h3><div class="grid">${T.map((t,i)=>`<div class="card" style="padding:8px"><div class="row" style="margin:0"><input type="color" value="${t.c}" onchange="setTc(${i},this.value)" style="width:42px;padding:1px"><b style="flex:1;background:${t.c}40;padding:3px 8px;border-radius:4px">${esc(t.n)}</b><label class="muted"><input type="checkbox" ${t.w?'checked':''} onchange="setTw(${i},this.checked)"> شفت عمل</label><button class="x" onclick="delTp(${i})">×</button></div></div>`).join('')}</div>
- <div class="row" style="margin-top:8px"><input id="tn" placeholder="نوع جديد (مثال: إجازة وضع)"><input id="tcn" type="color" value="#7b61c9" style="width:46px;padding:1px"><label class="muted"><input id="twn" type="checkbox"> شفت عمل</label><button class="b" onclick="addTp()">إضافة نوع</button></div>`},
+ ${S.emps.map(e=>`<tr><td><div class="emp">${av(e)}${esc(e.name)}</div></td>${K.map(i=>{const w=(S.shifts[wk]||{})[e.id]||{},v=w[i]||'',c=colOf(v);return `<td style="${c?'background:'+c+'40':''}"><select onchange="setSh('${e.id}',${i},this.value)">${optList(v,T)}</select>${isWork(v)?`<input type="time" title="وقت الحضور" value="${w['t'+i]||''}" onchange="setT('${e.id}',${i},this.value)" style="width:100%;margin-top:3px;padding:3px">`:''}<input placeholder="ملاحظة / استئذان" value="${esc(w['n'+i]||'')}" onchange="setN('${e.id}',${i},this.value)" style="width:100%;margin-top:3px;padding:3px;font-size:12px"></td>`}).join('')}</tr>`).join('')}</table></div>
+ <h3 style="margin-top:18px">أنواع الشفتات والإجازات والألوان</h3><div class="grid">${T.map((t,i)=>`<div class="card" style="padding:8px"><div class="row" style="margin:0"><input type="color" value="${t.c}" onchange="setTc(${i},this.value)" style="width:42px;padding:1px"><b style="flex:1;background:${t.c}40;padding:3px 8px;border-radius:4px">${esc(t.n)}</b><label class="muted"><input type="checkbox" ${t.w?'checked':''} onchange="setTw(${i},this.checked)"> شفت عمل</label><button class="x" onclick="delTp(${i})">×</button></div>${t.w?`<div class="row" style="margin:6px 0 0"><span class="muted">وقت الحضور الافتراضي</span><input type="time" value="${t.t||''}" onchange="setTt(${i},this.value)" style="padding:3px"></div>`:''}</div>`).join('')}</div>
+ <div class="row" style="margin-top:8px"><input id="tn" placeholder="نوع جديد (مثال: إجازة وضع)"><input id="tcn" type="color" value="#7b61c9" style="width:46px;padding:1px"><label class="muted"><input id="twn" type="checkbox"> شفت عمل</label><button class="b" onclick="addTp()">إضافة نوع</button></div></div>
+ <div class="doc prt">${shDoc()}</div>`},
 users(){return `<h2>المشرفون والصلاحيات</h2><p class="muted">كل مشرف ينشئ حسابه بنفسه من شاشة الدخول، ثم يظهر هنا لتوافق عليه وتمنحه الصلاحيات. بيانات الشركة والمشرفين للمالك فقط.</p><div class="ov"><table><tr><th>المشرف</th><th>الإيميل</th><th>موافقة</th>${PERMS.map(([k,l])=>`<th>${l}</th>`).join('')}</tr>${PF.map(p=>`<tr><td>${esc(p.name||'')}${p.is_owner?' (المالك)':''}</td><td dir="ltr">${esc(p.email||'')}</td><td style="text-align:center"><input type="checkbox" ${p.approved?'checked':''} ${p.is_owner?'disabled':''} onchange="setPf('${p.id}','approved',this.checked)"></td>${PERMS.map(([k])=>`<td style="text-align:center"><input type="checkbox" ${p['can_'+k]?'checked':''} ${p.is_owner?'disabled':''} onchange="setPf('${p.id}','can_${k}',this.checked)"></td>`).join('')}</tr>`).join('')}</table></div>`},
 report(){const a=S.assign[day]||{},used=new Set();
  return `<h2 class="noprint">التقرير اليومي</h2>${dateBar('mv')}<div class="row noprint"><button class="b" onclick="print()">طباعة / حفظ PDF</button></div>
@@ -234,7 +235,7 @@ async function chPhoto(id,f){if(f){E(id).photo=await photo(f);upd()}}
 async function delE(id){if(await dlg('حذف الموظف؟')){S.emps=S.emps.filter(e=>e.id!=id);upd()}}
 function as(g,id,ro){if(!id)return;const a=S.assign[day]=S.assign[day]||{};(a[g]=a[g]||[]).push(id);setRole(g,id,ro)}
 function unas(g,id){const a=S.assign[day][g];a.splice(a.indexOf(id),1);upd()}
-async function copyPrev(){const p=S.assign[add(day,-1)];if(!p)return dlg('لا يوجد توزيع لليوم السابق',{single:1});if(Object.values(S.assign[day]||{}).some(a=>a.length)&&!await dlg('سيتم استبدال توزيع اليوم. متابعة؟'))return;S.assign[day]=JSON.parse(JSON.stringify(p));S.arole[day]=JSON.parse(JSON.stringify(S.arole[add(day,-1)]||{}));upd()}
+async function copyPrev(){const p=S.assign[add(day,-1)];if(!p)return dlg('لا يوجد توزيع لليوم السابق',{single:1});if(Object.values(S.assign[day]||{}).some(a=>a.length)&&!await dlg('سيتم استبدال توزيع اليوم. متابعة؟'))return;{const A=JSON.parse(JSON.stringify(p));Object.keys(A).forEach(g=>{A[g]=A[g].filter(id=>isWork(shiftOf(id,day)))});S.assign[day]=A}S.arole[day]=JSON.parse(JSON.stringify(S.arole[add(day,-1)]||{}));upd()}
 const mk=()=>{if(!S.sht||!S.sht.length)S.sht=DEFSH.map(x=>Object.assign({},x));return S.sht};
 function setTc(i,c){mk()[i].c=c;upd()}
 function setTw(i,v){mk()[i].w=v?1:0;upd()}
@@ -246,7 +247,16 @@ async function setWs(v){if(!v||v==wk)return;if(S.shifts[v]&&!await dlg('يوجد
 async function setWe(v){if(!v)return;if(v<wk||v>add(wk,13)){await dlg('نهاية الأسبوع يجب أن تكون بعد البداية وبحد أقصى 14 يوماً',{single:1});return render()}const w=S.shifts[wk]=S.shifts[wk]||{};w._cfg={end:v};upd()}
 function setPerm(id,k,v){S.perms[id]=Object.assign({},S.perms[id]||{},{[k]:v});upd()}
 function setT(id,i,v){const w=S.shifts[wk]=S.shifts[wk]||{};(w[id]=w[id]||{})['t'+i]=v;upd()}
-function setSh(id,i,v){const w=S.shifts[wk]=S.shifts[wk]||{};(w[id]=w[id]||{})[i]=v;upd()}
+function shDoc(){const K=wdays(wk),T=stypes();
+ return `<div class="rh">${S.co.logo?`<img class="logo" src="${S.co.logo}">`:''}<div><b style="font-size:21px">${esc(S.co.name||'ملاهي دراجون بارك')}</b><div style="font-size:16px">جدول شفتات الموظفين</div><div style="font-size:13px">من ${wk} إلى ${endOf(wk)} · ${PR()}</div></div></div>
+ <table><tr><th style="width:auto">الموظف</th>${K.map(i=>`<th style="width:auto;text-align:center">${DN[di(add(wk,i))]}<div>${add(wk,i).slice(5)}</div></th>`).join('')}</tr>
+ ${S.emps.map(e=>`<tr><td><b>${esc(e.name)}</b><div style="font-size:11px">${esc(e.role||'')}</div></td>${K.map(i=>{const w=(S.shifts[wk]||{})[e.id]||{},v=w[i]||'',c=colOf(v);return `<td style="text-align:center;font-size:12px;${c?'background:'+c+'55':''}">${esc(v)}${isWork(v)&&w['t'+i]?`<div><b>${w['t'+i]}</b></div>`:''}${w['n'+i]?`<div style="font-size:10px">${esc(w['n'+i])}</div>`:''}</td>`}).join('')}</tr>`).join('')}</table>
+ <p style="margin-top:10px;font-size:12px">${T.map(t=>`<span style="background:${t.c}55;padding:1px 8px;border-radius:3px;margin-left:6px">${esc(t.n)}</span>`).join('')}</p>
+ <div class="sig"><div>${PR()}</div><div>مدير التشغيل</div></div>`}
+function printSh(){document.body.classList.add('psh');setTimeout(()=>{print();setTimeout(()=>document.body.classList.remove('psh'),800)},50)}
+window.addEventListener('afterprint',()=>document.body.classList.remove('psh'));
+function setTt(i,v){mk()[i].t=v;upd()}
+function setSh(id,i,v){const w=S.shifts[wk]=S.shifts[wk]||{},o=w[id]=w[id]||{};o[i]=v;if(isWork(v)){const t=(stypes().find(x=>x.n==v)||{}).t;if(!o['t'+i]&&t)o['t'+i]=t}else delete o['t'+i];upd()}
 async function copyWk(){const k=Object.keys(S.shifts).find(k=>endOf(k)==add(wk,-1))||add(wk,-7),p=S.shifts[k];if(!p)return dlg('لا توجد شفتات للأسبوع السابق',{single:1});const c=JSON.parse(JSON.stringify(p));delete c._cfg;Object.values(c).forEach(o=>Object.keys(o).forEach(x=>{if(x[0]=='n')delete o[x]}));const g=S.shifts[wk];S.shifts[wk]=Object.assign(c,g&&g._cfg?{_cfg:g._cfg}:{});upd()}
 function backup(){const k=document.createElement('a');k.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));k.download='backup-'+fmt(new Date())+'.json';k.click()}
 async function restore(f){if(!f||!await dlg('سيتم استبدال كل البيانات الحالية لدى جميع المشرفين. متابعة؟'))return;try{const t=await f.text();S=Object.assign({co:{name:'',logo:''},ops:{},arole:{}},JSON.parse(t));upd()}catch(e){dlg('الملف غير صالح',{single:1})}}
