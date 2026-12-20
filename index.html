@@ -46,7 +46,7 @@ textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const SH=['','صباحي','مسائي','إجازة'],DN=['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
-const TABS={day:'🗓️ توزيع اليوم',shifts:'🕒 الشفتات',report:'📄 التقرير اليومي',ops:'🛠️ تقرير التشغيل',games:'🎢 الألعاب',emps:'👥 الموظفين',ck:'✅ Checklist',mt:'🔧 الصيانة',arch:'🗄️ الأرشيف',co:'🏢 بيانات الشركة',users:'🔐 المشرفون'};
+const TABS={day:'🗓️ توزيع اليوم',shifts:'🕒 الشفتات',lv:'🏖️ الإجازات',report:'📄 التقرير اليومي',ops:'🛠️ تقرير التشغيل',games:'🎢 الألعاب',emps:'👥 الموظفين',ck:'✅ Checklist',mt:'🔧 الصيانة',an:'📊 تحليل الأعطال',arch:'🗄️ الأرشيف',co:'🏢 بيانات الشركة',users:'🔐 المشرفون'};
 let S={games:[],emps:[],assign:{},shifts:{},co:{name:'',logo:''},ops:{},arole:{},perms:{},members:{}},tab='day',day=fmt(new Date()),wk=ws(day);
 const $=s=>document.querySelector(s),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -74,7 +74,7 @@ const nd=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
 const wkOf=d=>Object.keys(S.shifts).find(k=>k<=d&&d<=endOf(k))||ws(d);
 const wdays=k=>Array.from({length:nd(k,endOf(k))+1},(_,i)=>i);
 const ntOf=(id,d)=>{const k=wkOf(d);return ((S.shifts[k]||{})[id]||{})['n'+nd(k,d)]||''};
-const PERMS=[['assign','توزيع اليوم'],['ops','تقرير التشغيل'],['shifts','الشفتات والحضور'],['games','الألعاب'],['emps','الموظفين'],['check','Checklist'],['maint','الصيانة']],NEED={day:'assign',ops:'ops',shifts:'shifts',games:'games',emps:'emps',ck:'check',mt:'maint',co:''};
+const PERMS=[['assign','توزيع اليوم'],['ops','تقرير التشغيل'],['shifts','الشفتات والحضور'],['games','الألعاب'],['emps','الموظفين'],['check','Checklist'],['maint','الصيانة']],NEED={day:'assign',ops:'ops',shifts:'shifts',lv:'shifts',games:'games',emps:'emps',ck:'check',mt:'maint',co:''};
 let meId='',meName='',ME=null,PF=[],sb=null,mode='in';const P=k=>adm||!!(ME&&ME['can_'+k]);
 function optList(v,T){const L=['',...T.map(t=>t.n)];if(v&&!L.includes(v))L.push(v);return L.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join('')}
 function lock(){let ok=canW;if(ok&&tab in NEED&&!adm){const k=NEED[tab];ok=!!k&&P(k)}
@@ -94,7 +94,7 @@ function docs(){const o={};
  new Set([...Object.keys(S.assign),...Object.keys(S.arole)]).forEach(d=>o['assign/'+d]={a:S.assign[d]||{},r:S.arole[d]||{}});
  Object.keys(S.ops).forEach(d=>o['ops/'+d]=S.ops[d]);
  Object.keys(S.shifts).forEach(w=>o['weeks/'+w]=S.shifts[w]);
- if(S.co.name||S.co.role||S.co.prep)o['meta/co']={name:S.co.name||'',role:S.co.role||'',prep:S.co.prep||''};
+ if(S.co.name||S.co.role||S.co.prep||S.co.sla)o['meta/co']=Object.assign({name:S.co.name||'',role:S.co.role||'',prep:S.co.prep||''},S.co.sla?{sla:S.co.sla}:{});
  if(S.co.logo)o['meta/logo']={logo:S.co.logo};if(S.sht&&S.sht.length)o['meta/shifttypes']={list:S.sht};if(S.co.banner)o['meta/banner']={banner:S.co.banner};return o}
 function fromDocs(M){const s={games:[],emps:[],assign:{},arole:{},ops:{},shifts:{},co:{name:'',logo:'',role:'',prep:'',banner:''},sht:null,perms:{},members:{}};
  Object.keys(M).sort().forEach(p=>{const [c,id]=p.split('/'),d=M[p];
@@ -129,7 +129,7 @@ async function boot(session){lg('<div class="bx"><p>جارٍ التحميل...</
  ME=pr;meId=pr.id;meName=pr.name||'';adm=!!pr.is_owner;canW=!!pr.approved;
  if(!pr.approved){loading=0;return lg('<div class="bx"><h3>بانتظار الموافقة</h3><p>تم إنشاء حسابك. سيفعّله مالك البرنامج، ثم افتح الصفحة مرة أخرى.</p><button class="b" onclick="logout()">خروج</button></div>')}
  DB={doc:p=>({set:async d=>{const {error}=await sb.from('docs').upsert({path:p,data:d});if(error)throw error},delete:async()=>{const {error}=await sb.from('docs').delete().eq('path',p);if(error)throw error}})};
- await reload();ready=1;loading=0;lg('');stat('متصل · '+meName);
+ await reload();initWk();ready=1;loading=0;lg('');stat('متصل · '+meName);
  sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},ch=>{const o=ch.eventType=='DELETE'?ch.old:ch.new,p=o&&o.path;if(!p)return;const c=p.split('/')[0];if(c=='img')return;if(c=='ckt'||c=='ckr'||c=='mnt'){const Mx=c=='ckt'?CT:c=='ckr'?CK:MT,id=p.slice(c.length+1);if(ch.eventType=='DELETE')delete Mx[id];else Mx[id]=ch.new.data;rr();return}RC[c]=RC[c]||{};if(ch.eventType=='DELETE')delete RC[c][p];else RC[c][p]=ch.new.data;merge();rr()}).subscribe();
  if(adm){await loadPf();sb.channel('pf').on('postgres_changes',{event:'*',schema:'public',table:'profiles'},loadPf).subscribe()}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});render()}
@@ -169,8 +169,9 @@ day(){return `<h2>توزيع الموظفين على الألعاب</h2>${dateBa
  return `<div class="card"><h3><span style="display:flex;gap:8px;align-items:center">${g.img?`<img class="gt" src="${g.img}">`:''}${esc(g.name)}</span><span class="muted">${a.length}</span></h3>
  ${a.map(id=>E(id)?`<span class="chip">${av(E(id))}${esc(E(id).name)}${isWork(shiftOf(id,day))?'':'<span title="ليس على شفت عمل اليوم" style="color:#b3261e"> ⚠</span>'}<select style="padding:1px;font-size:12px" onchange="setRole('${g.id}','${id}',this.value)">${roles(g).map(x=>`<option ${x==rl(g.id,id)?'selected':''}>${esc(x)}</option>`).join('')}</select><button class="x" onclick="unas('${g.id}','${id}')">×</button></span>`:'').join('')}
  <select id="rs-${g.id}" title="الوظيفة" style="margin-bottom:6px">${roles(g).map(x=>`<option>${esc(x)}</option>`).join('')}</select> <select title="الموظف" onchange="as('${g.id}',this.value,$('#rs-${g.id}').value)"><option value="">+ إضافة موظف</option>${S.emps.filter(e=>!a.includes(e.id)&&isWork(shiftOf(e.id,day))).map(e=>`<option value="${e.id}">${esc(e.name)} · ${esc(shiftOf(e.id,day))}</option>`).join('')}</select></div>`}).join('')}</div>`},
-shifts(){const K=wdays(wk),T=stypes();
- return `<div class="ed"><h2>شفتات الأسبوع</h2><div class="row noprint"><button class="b g nv" onclick="pvWk()">الأسبوع السابق</button><label class="nv">من <input class="nv" type="date" value="${wk}" onchange="setWs(this.value)"></label><label class="nv">إلى <input class="nv" type="date" value="${endOf(wk)}" onchange="setWe(this.value)"></label><button class="b g nv" onclick="wk=add(endOf(wk),1);render()">الأسبوع التالي</button><button class="b a" onclick="copyWk()">نسخ من الأسبوع السابق</button><button class="b nv" onclick="printSh()">📄 تقرير PDF للأسبوع</button></div>
+shifts(){const K=wdays(wk),T=stypes(),WK=Object.keys(S.shifts).sort().reverse();try{localStorage.setItem('fec_wk',wk)}catch(e){}
+ return `<div class="ed"><h2>شفتات الأسبوع</h2><div class="row noprint"><button class="b g nv" onclick="pvWk()">الأسبوع السابق</button><select class="nv" onchange="wk=this.value;render()">${WK.includes(wk)?'':`<option value="${wk}" selected>${wk} (جديد)</option>`}${WK.map(k=>`<option value="${k}" ${k==wk?'selected':''}>${k} ← ${endOf(k)}</option>`).join('')}</select><button class="b g nv" onclick="wk=add(endOf(wk),1);render()">الأسبوع التالي</button><label class="nv">➕ أسبوع جديد يبدأ من <input class="nv" type="date" onchange="newWk(this.value)"></label></div>
+ <div class="row noprint"><span class="muted">تعديل هذا الأسبوع: من</span><input type="date" value="${wk}" onchange="setWs(this.value)"><span class="muted">إلى</span><input type="date" value="${endOf(wk)}" onchange="setWe(this.value)"><button class="b a" onclick="copyWk()">نسخ من الأسبوع السابق</button><button class="b nv" onclick="printSh()">📄 تقرير PDF للأسبوع</button></div>
  ${S.emps.length?'':'<p class="muted">أضف الموظفين أولاً.</p>'}
  <div class="ov"><table><tr><th>الموظف</th>${K.map(i=>`<th>${DN[di(add(wk,i))]}<div class="muted">${add(wk,i).slice(5)}</div></th>`).join('')}</tr>
  ${S.emps.map(e=>`<tr><td><div class="emp">${av(e)}${esc(e.name)}</div></td>${K.map(i=>{const w=(S.shifts[wk]||{})[e.id]||{},v=w[i]||'',c=colOf(v);return `<td style="${c?'background:'+c+'40':''}"><select onchange="setSh('${e.id}',${i},this.value)">${optList(v,T)}</select>${isWork(v)?`<input type="time" title="وقت الحضور" value="${w['t'+i]||''}" onchange="setT('${e.id}',${i},this.value)" style="width:100%;margin-top:3px;padding:3px">`:''}<input placeholder="ملاحظة / استئذان" value="${esc(w['n'+i]||'')}" onchange="setN('${e.id}',${i},this.value)" style="width:100%;margin-top:3px;padding:3px;font-size:12px"></td>`}).join('')}</tr>`).join('')}</table></div>
@@ -179,6 +180,8 @@ shifts(){const K=wdays(wk),T=stypes();
  <div class="doc prt">${shDoc()}</div>`},
 ck(){return ckMain()},
 mt(){return mtMain()},
+lv(){return lvMain()},
+an(){return anMain()},
 users(){return `<h2>المشرفون والصلاحيات</h2><p class="muted">كل مشرف ينشئ حسابه بنفسه من شاشة الدخول، ثم يظهر هنا لتوافق عليه وتمنحه الصلاحيات. بيانات الشركة والمشرفين للمالك فقط.</p><div class="ov"><table><tr><th>المشرف</th><th>الإيميل</th><th>موافقة</th>${PERMS.map(([k,l])=>`<th>${l}</th>`).join('')}</tr>${PF.map(p=>`<tr><td>${esc(p.name||'')}${p.is_owner?' (المالك)':''}</td><td dir="ltr">${esc(p.email||'')}</td><td style="text-align:center"><input type="checkbox" ${p.approved?'checked':''} ${p.is_owner?'disabled':''} onchange="setPf('${p.id}','approved',this.checked)"></td>${PERMS.map(([k])=>`<td style="text-align:center"><input type="checkbox" ${p['can_'+k]?'checked':''} ${p.is_owner?'disabled':''} onchange="setPf('${p.id}','can_${k}',this.checked)"></td>`).join('')}</tr>`).join('')}</table></div>`},
 report(){const a=S.assign[day]||{},used=new Set();
  return `<h2 class="noprint">التقرير اليومي</h2>${dateBar('mv')}<div class="row noprint"><button class="b" onclick="print()">طباعة / حفظ PDF</button></div>
@@ -324,6 +327,59 @@ async function printMt(){const f=mtR.f||mday,t=mtR.t||mday,L=Object.values(MT).f
 async function backup(){stat('جارٍ تجهيز النسخة...');const X={};try{(await fa(()=>sb.from('docs').select('path,data').or('path.like.ckt/*,path.like.ckr/*,path.like.mnt/*,path.like.img/*').order('path'),200)).forEach(r=>{X[r.path]=r.data})}catch(e){dlg('تعذّر تضمين التشييك والأعطال في النسخة',{single:1})}
  const k=document.createElement('a');k.href=URL.createObjectURL(new Blob([JSON.stringify(Object.assign({},S,{_x:X}))],{type:'application/json'}));k.download='backup-'+fmt(new Date())+'.json';k.click();okS()}
 async function restore(f){if(!f||!await dlg('سيتم استبدال كل البيانات الحالية لدى جميع المشرفين. متابعة؟'))return;try{const j=JSON.parse(await f.text()),x=j._x||{};delete j._x;S=Object.assign({co:{name:'',logo:''},ops:{},arole:{}},j);const ps=Object.keys(x);for(let i=0;i<ps.length;i+=40){const {error}=await sb.from('docs').upsert(ps.slice(i,i+40).map(p=>({path:p,data:x[p]})));if(error)throw error}upd();await loadExtra()}catch(e){dlg('تعذّر الاسترجاع: '+(e.message||'الملف غير صالح'),{single:1})}}
+const lvN=i=>S.emps.filter(e=>{const v=((S.shifts[wk]||{})[e.id]||{})[i];return v&&!isWork(v)}).length;
+function lvMain(){const K=wdays(wk),LT=stypes().filter(t=>!t.w),WK=Object.keys(S.shifts).sort().reverse();try{localStorage.setItem('fec_wk',wk)}catch(e){}
+ return `<h2>🏖️ جدول الإجازات الأسبوعية</h2><div class="row noprint nv"><button class="b g nv" onclick="pvWk()">الأسبوع السابق</button><select class="nv" onchange="wk=this.value;render()">${WK.includes(wk)?'':`<option value="${wk}" selected>${wk} (جديد)</option>`}${WK.map(k=>`<option value="${k}" ${k==wk?'selected':''}>${k} ← ${endOf(k)}</option>`).join('')}</select><button class="b g nv" onclick="wk=add(endOf(wk),1);render()">الأسبوع التالي</button><label class="nv">➕ أسبوع جديد يبدأ من <input class="nv" type="date" onchange="newWk(this.value)"></label></div>
+ <p class="muted">هذا الجدول متزامن مع جدول الشفتات: أي إجازة تضيفها هنا تظهر هناك والعكس. أنواع الإجازات وألوانها تُدار من تبويب الشفتات. الأسبوع: ${wk} ← ${endOf(wk)}</p>
+ <div class="row nv"><button class="b a nv" onclick="printLv()">📄 تقرير PDF للإجازات</button></div>
+ ${S.emps.length?'':'<p class="muted">أضف الموظفين أولاً.</p>'}
+ <div class="ov"><table><tr><th>الموظف</th>${K.map(i=>`<th>${DN[di(add(wk,i))]}<div class="muted">${add(wk,i).slice(5)}</div></th>`).join('')}<th>أيام الإجازة</th></tr>
+ ${S.emps.map(e=>{const w=(S.shifts[wk]||{})[e.id]||{};let c=0;return `<tr><td><div class="emp">${av(e)}${esc(e.name)}</div></td>${K.map(i=>{const v=w[i]||'',l=v&&!isWork(v),col=colOf(v);if(l)c++;const L=LT.map(t=>t.n);if(l&&!L.includes(v))L.push(v);return `<td style="${l&&col?'background:'+col+'40':''}"><select onchange="setLv('${e.id}',${i},this.value)"><option value="">${v&&!l?'(عمل: '+esc(v)+')':'—'}</option>${L.map(n=>`<option ${n==v?'selected':''}>${esc(n)}</option>`).join('')}</select>${l?`<input placeholder="ملاحظة / استئذان" value="${esc(w['n'+i]||'')}" onchange="setN('${e.id}',${i},this.value)" style="width:100%;margin-top:3px;padding:3px;font-size:12px">`:''}</td>`}).join('')}<td style="text-align:center"><b>${c}</b></td></tr>`}).join('')}
+ <tr><th>عدد الغائبين</th>${K.map(i=>`<th style="text-align:center">${lvN(i)}</th>`).join('')}<th></th></tr></table></div>`}
+function setLv(id,i,v){const w=S.shifts[wk]=S.shifts[wk]||{},o=w[id]=w[id]||{};if(v){o[i]=v;delete o['t'+i]}else if(o[i]&&!isWork(o[i]))o[i]='';upd()}
+function lvDoc(){const K=wdays(wk),LT=stypes().filter(t=>!t.w);
+ return hdr('جدول الإجازات الأسبوعية')+`<p>من ${wk} إلى ${endOf(wk)}</p><table><tr><th style="width:auto">الموظف</th>${K.map(i=>`<th style="width:auto;text-align:center">${DN[di(add(wk,i))]}<div>${add(wk,i).slice(5)}</div></th>`).join('')}<th style="width:auto;text-align:center">أيام الإجازة</th></tr>
+ ${S.emps.map(e=>{const w=(S.shifts[wk]||{})[e.id]||{};let c=0;return `<tr><td><b>${esc(e.name)}</b><div style="font-size:11px">${esc(e.role||'')}</div></td>${K.map(i=>{const v=w[i]||'',l=v&&!isWork(v),col=colOf(v);if(l)c++;return `<td style="text-align:center;font-size:12px;${l&&col?'background:'+col+'55':''}">${l?esc(v):''}${l&&w['n'+i]?`<div style="font-size:10px">${esc(w['n'+i])}</div>`:''}</td>`}).join('')}<td style="text-align:center"><b>${c}</b></td></tr>`}).join('')}
+ <tr><th>عدد الغائبين</th>${K.map(i=>`<th style="text-align:center">${lvN(i)}</th>`).join('')}<th></th></tr></table>
+ <p style="margin-top:10px;font-size:12px">${LT.map(t=>`<span style="background:${t.c}55;padding:1px 8px;border-radius:3px;margin-left:6px">${esc(t.n)}</span>`).join('')}</p><div class="sig"><div>${PR()}</div><div>مدير التشغيل</div></div>`}
+function printLv(){printHtml(lvDoc())}
+let AN={p:'m0',f:'',t:'',g:''};
+const SLAH={'عادي':168,'عاجل':48,'إيقاف اللعبة':24},slaH=sv=>((S.co.sla||{})[sv])||SLAH[sv]||168;
+function anRange(){const T=fmt(new Date());let f,t=T;switch(AN.p){case 'w':f=add(T,-6);break;case 'w1':t=add(ws(T),-1);f=add(t,-6);break;case 'm0':f=T.slice(0,8)+'01';break;case 'm1':{const d=new Date(T+'T12:00');t=fmt(new Date(d.getFullYear(),d.getMonth(),0));f=t.slice(0,8)+'01';break}case 'd30':f=add(T,-29);break;case 'y':f=T.slice(0,5)+'01-01';break;default:f=AN.f||add(T,-29);t=AN.t||T}return [f,t]}
+function anCalc(f,t){const T=fmt(new Date()),ref=t>=T?new Date():new Date(t+'T23:59'),base=Object.values(MT).filter(x=>!AN.g||x.g==AN.g);
+ const R=base.filter(x=>x.date>=f&&x.date<=t).map(x=>{const st=new Date(x.date+'T'+(x.time||'00:00')),done=x.status=='تم الحل'&&x.rdate,age=done?Math.max(0,(new Date(x.rdate+'T'+(x.rtime||'00:00'))-st)/36e5):Math.max(0,(ref-st)/36e5),tg=slaH(x.sev);return {x,done:!!done,age,tg,late:age>tg,over:Math.max(0,age-tg)}});
+ const pl=nd(f,t)+1,pn=base.filter(x=>x.date>=add(f,-pl)&&x.date<=add(f,-1)).length,G={};
+ R.forEach(r=>{const k=r.x.gn||'عام',g=G[k]=G[k]||{name:k,n:0,s:{},d:0,sh:0,late:0};g.n++;g.s[r.x.sev]=(g.s[r.x.sev]||0)+1;if(r.done){g.d++;g.sh+=r.age}if(r.late)g.late++});
+ const dn=R.filter(r=>r.done);return {R,n:R.length,dn,late:R.filter(r=>r.late),pn,G:Object.values(G).sort((a,b)=>b.n-a.n),mttr:dn.length?dn.reduce((a,r)=>a+r.age,0)/dn.length:null,down:R.filter(r=>r.x.sev=='إيقاف اللعبة').reduce((a,r)=>a+r.age,0)}}
+function anDoc(f,t){const c=anCalc(f,t),n=c.n,pct=(a,b)=>b?Math.round(a/b*100):0,fh=h=>h==null?'—':h<48?(Math.round(h*10)/10)+' ساعة':(Math.round(h/24*10)/10)+' يوم';
+ const rate=pct(c.dn.length,n),ok=pct(n-c.late.length,n),chg=c.pn?Math.round((n-c.pn)/c.pn*100):null,top=c.G[0],avgO=c.late.length?c.late.reduce((a,r)=>a+r.over,0)/c.late.length:0,gname=AN.g&&G(AN.g)?G(AN.g).name:'كل الألعاب';
+ const kp=(l,v,s)=>`<div style="flex:1;min-width:110px;border:1px solid #ddd6c3;border-radius:8px;padding:8px;text-align:center"><div style="font-size:11px;color:#6b7f86">${l}</div><div style="font-size:21px;font-weight:bold">${v}</div><div style="font-size:11px">${s||'&nbsp;'}</div></div>`;
+ const bar=(p,col)=>`<div style="background:#efe8d4;border-radius:3px;min-width:60px"><div style="background:${col||'#0b5a48'};width:${Math.min(100,p)}%;height:10px;border-radius:3px"></div></div>`;
+ const days=nd(f,t)+1,bk={};c.R.forEach(r=>{const d=r.x.date,k=days<=14?d:days<=92?ws(d):d.slice(0,7);bk[k]=(bk[k]||0)+1});const ks=Object.keys(bk).sort(),mx=Math.max(1,...ks.map(k=>bk[k]));
+ const sm=[],rc=[];
+ if(n){sm.push(`سُجّل ${n} عطلاً في الفترة، تم حل ${c.dn.length} منها (${rate}%) ويتبقى ${n-c.dn.length} مفتوحاً.`);if(top)sm.push(`أكثر الألعاب أعطالاً: «${esc(top.name)}» بعدد ${top.n} (${pct(top.n,n)}%).`);sm.push(`متوسط زمن الإصلاح ${fh(c.mttr)}، والأعطال المتأخرة عن المهلة المستهدفة ${c.late.length} (${100-ok}%).`);if(c.down)sm.push(`إجمالي زمن توقف الألعاب التقديري (أعطال إيقاف اللعبة): ${fh(c.down)}.`)}
+ if(top&&n>=3&&pct(top.n,n)>=30)rc.push(`تتركّز ${pct(top.n,n)}% من الأعطال في لعبة «${esc(top.name)}»، يُوصى بفحص شامل لها وجدولة صيانة وقائية.`);
+ const rp=c.G.filter(g=>g.n>=3);if(rp.length)rc.push('أعطال متكررة (3 فأكثر) في: '+rp.map(g=>esc(g.name)+' ('+g.n+')').join('، ')+' — يُوصى بتحليل السبب الجذري وتوفير قطع الغيار الأساسية.');
+ if(n&&ok<80)rc.push(`نسبة الالتزام بمهلة الإصلاح ${ok}% فقط: راجع توفر قطع الغيار وتوزيع فنيي الصيانة وأولويات الإصلاح.`);
+ const os=c.R.filter(r=>!r.done&&r.x.sev=='إيقاف اللعبة').length;if(os)rc.push(`يوجد ${os} عطل بدرجة «إيقاف اللعبة» غير محلول، ويُعطى أولوية قصوى.`);
+ if(n&&rate<70)rc.push(`نسبة الإصلاح ${rate}% منخفضة؛ يُوصى بمتابعة الأعطال المفتوحة يومياً.`);
+ if(chg!=null&&chg>=25)rc.push(`ارتفعت الأعطال ${chg}% عن الفترة السابقة (${c.pn} عطلاً).`);else if(chg!=null&&chg<=-25)rc.push(`انخفضت الأعطال ${-chg}% عن الفترة السابقة، وهو مؤشر إيجابي.`);
+ if(!n)rc.push('لا توجد أعطال مسجلة في هذه الفترة.');
+ const SC={'إيقاف اللعبة':'#d64545','عاجل':'#e0762b','عادي':'#d9a21b'};
+ return hdr('تقرير تحليل أعطال وصيانة الألعاب')+`<p>الفترة: من ${f} إلى ${t} · ${esc(gname)}</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">${kp('إجمالي الأعطال',n,chg==null?'':(chg>0?'▲ +':chg<0?'▼ ':'')+chg+'% عن الفترة السابقة')}${kp('نسبة الإصلاح',rate+'%',c.dn.length+' من '+n)}${kp('متوسط زمن الإصلاح',fh(c.mttr),'')}${kp('الالتزام بالمهلة',ok+'%','مهلة حسب الخطورة')}${kp('أعطال متأخرة',c.late.length,'متوسط التأخير '+fh(avgO))}${kp('زمن التوقف التقديري',fh(c.down),'')}</div>
+ <h4>الملخص التنفيذي</h4>${sm.length?'<ul>'+sm.map(x=>`<li>${x}</li>`).join('')+'</ul>':'<p class="muted">لا توجد بيانات في هذه الفترة.</p>'}
+ <h4>الأعطال حسب اللعبة (الأكثر تكراراً أولاً)</h4><table><tr><th style="width:4%">#</th><th>اللعبة</th><th style="width:8%">العدد</th><th style="width:22%">النسبة</th><th style="width:16%">إيقاف / عاجل / عادي</th><th style="width:8%">حُلّ</th><th style="width:12%">متوسط الإصلاح</th><th style="width:8%">متأخر</th></tr>${c.G.map((g,i)=>`<tr><td>${i+1}</td><td><b>${esc(g.name)}</b>${g.n>=3?' <span style="color:#b3261e">⚠ متكرر</span>':''}</td><td style="text-align:center">${g.n}</td><td>${bar(pct(g.n,n))}<div style="font-size:11px">${pct(g.n,n)}%</div></td><td style="text-align:center">${g.s['إيقاف اللعبة']||0} / ${g.s['عاجل']||0} / ${g.s['عادي']||0}</td><td style="text-align:center">${g.d}</td><td>${g.d?fh(g.sh/g.d):'—'}</td><td style="text-align:center">${g.late}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">لا توجد بيانات</td></tr>'}</table>
+ <h4>توزيع الأعطال حسب الخطورة</h4><table>${['إيقاف اللعبة','عاجل','عادي'].map(k=>{const m=c.R.filter(r=>r.x.sev==k).length;return `<tr><td style="width:18%"><b>${k}</b></td><td style="width:10%;text-align:center">${m}</td><td>${bar(pct(m,n),SC[k])}</td><td style="width:8%">${pct(m,n)}%</td><td style="width:18%" class="muted">المهلة ${slaH(k)} ساعة</td></tr>`}).join('')}</table>
+ <h4>الاتجاه الزمني (${days<=14?'يومي':days<=92?'أسبوعي':'شهري'})</h4><div style="display:flex;align-items:flex-end;gap:4px;height:130px;border-bottom:1px solid #999">${ks.map(k=>`<div style="flex:1;text-align:center;font-size:10px"><div>${bk[k]}</div><div style="background:#0b5a48;height:${Math.round(bk[k]/mx*90)}px;border-radius:3px 3px 0 0"></div></div>`).join('')||'<span class="muted">لا توجد بيانات</span>'}</div><div style="display:flex;gap:4px">${ks.map(k=>`<div style="flex:1;text-align:center;font-size:10px">${days<=14?k.slice(5):days<=92?'أ '+k.slice(5):k}</div>`).join('')}</div>
+ <h4>تحليل التأخير (أسوأ الأعطال تأخراً)</h4><table><tr><th>اللعبة</th><th>العطل</th><th style="width:10%">الخطورة</th><th style="width:10%">المهلة</th><th style="width:12%">الزمن الفعلي</th><th style="width:12%">التأخير</th><th style="width:10%">الحالة</th></tr>${[...c.late].sort((a,b)=>b.over-a.over).slice(0,8).map(r=>`<tr><td>${esc(r.x.gn||'عام')}</td><td>${esc(r.x.desc).slice(0,70)}</td><td>${esc(r.x.sev)}</td><td>${r.tg} ساعة</td><td>${fh(r.age)}</td><td style="color:#b3261e"><b>${fh(r.over)}</b></td><td>${r.done?'حُلّ':'مفتوح'}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">لا توجد أعطال متأخرة 👍</td></tr>'}</table>
+ <h4>التوصيات</h4><ul>${rc.map(x=>`<li>${x}</li>`).join('')}</ul><div class="sig"><div>${PR()}</div><div>مدير التشغيل</div></div>`}
+function setSla(k,v){S.co.sla=Object.assign({},S.co.sla||{},{[k]:Math.max(1,+v||1)});upd()}
+function printAn(){const [f,t]=anRange();printHtml(anDoc(f,t))}
+function anMain(){const [f,t]=anRange();return `<h2>📊 تحليل الأعطال والصيانة</h2><div class="fm nv"><label>الفترة<select class="nv" onchange="AN.p=this.value;render()">${[['w','آخر 7 أيام'],['w1','الأسبوع الماضي'],['m0','الشهر الحالي'],['m1','الشهر الماضي'],['d30','آخر 30 يوماً'],['y','السنة الحالية'],['c','فترة مخصصة']].map(([k,l])=>`<option value="${k}" ${k==AN.p?'selected':''}>${l}</option>`).join('')}</select></label>${AN.p=='c'?`<label>من<input class="nv" type="date" value="${f}" onchange="AN.f=this.value;render()"></label><label>إلى<input class="nv" type="date" value="${t}" onchange="AN.t=this.value;render()"></label>`:''}<label>اللعبة<select class="nv" onchange="AN.g=this.value;render()"><option value="">كل الألعاب</option>${S.games.map(g=>`<option value="${g.id}" ${g.id==AN.g?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label></div>
+ <div class="row nv"><button class="b a nv" onclick="printAn()">📄 تقرير PDF للتحليل</button></div>
+ <details class="noprint" style="margin-bottom:10px"><summary class="muted">مهلة الإصلاح المستهدفة بالساعات حسب الخطورة${adm?'':' (للمالك فقط)'}</summary><div class="fm" style="margin-top:8px">${MV.map(k=>`<label>${k}<input type="number" min="1" value="${slaH(k)}" ${adm?'':'disabled'} onchange="setSla('${k}',this.value)"></label>`).join('')}</div></details>
+ <div class="doc">${anDoc(f,t)}</div>`}
 function addGame(){const n=$('#gn').value.trim();if(!n)return;S.games.push({id:uid(),name:n});upd()}
 async function renG(id){const g=G(id),n=await dlg('اسم اللعبة',{input:1,val:g.name});if(n&&n.trim()){g.name=n.trim();upd()}}
 async function delG(id){if(await dlg('حذف اللعبة؟ سيبقى التقرير القديم بدونها.')){S.games=S.games.filter(g=>g.id!=id);upd()}}
@@ -340,7 +396,11 @@ function delTp(i){mk().splice(i,1);upd()}
 function addTp(){const n=$('#tn').value.trim();if(!n||stypes().some(t=>t.n==n))return;mk().push({n,c:$('#tcn').value,w:$('#twn').checked?1:0});upd()}
 function setN(id,i,v){const w=S.shifts[wk]=S.shifts[wk]||{};(w[id]=w[id]||{})['n'+i]=v;upd()}
 function pvWk(){const k=Object.keys(S.shifts).find(k=>endOf(k)==add(wk,-1));wk=k||add(wk,-7);render()}
-async function setWs(v){if(!v||v==wk)return;if(S.shifts[v]&&!await dlg('يوجد أسبوع مسجّل بهذا التاريخ وسيُستبدل. متابعة؟'))return render();const w=S.shifts[wk];if(w){const L=nd(wk,endOf(wk));w._cfg={end:add(v,L)};S.shifts[v]=w;delete S.shifts[wk]}wk=v;upd()}
+function newWk(v){if(v){wk=v;render()}}
+function initWk(){const t=fmt(new Date());let k=Object.keys(S.shifts).find(k=>k<=t&&t<=endOf(k));if(!k){let sv=null;try{sv=localStorage.getItem('fec_wk')}catch(e){}if(sv&&S.shifts[sv])k=sv}if(!k){const ks=Object.keys(S.shifts).filter(k=>k<=t).sort();k=ks[ks.length-1]}if(k)wk=k}
+async function setWs(v){if(!v||v==wk)return;const has=S.shifts[wk]&&Object.keys(S.shifts[wk]).some(x=>x!='_cfg');if(!has){wk=v;return render()}
+ const m=S.shifts[v]?'يوجد أسبوع مسجّل بتاريخ '+v+'. هل تريد استبداله بجدول هذا الأسبوع؟':'سيتم نقل جدول هذا الأسبوع ليبدأ من '+v+'. متابعة؟';if(!await dlg(m))return render();
+ const w=S.shifts[wk],L=nd(wk,endOf(wk));w._cfg={end:add(v,L)};S.shifts[v]=w;delete S.shifts[wk];wk=v;upd()}
 async function setWe(v){if(!v)return;if(v<wk||v>add(wk,13)){await dlg('نهاية الأسبوع يجب أن تكون بعد البداية وبحد أقصى 14 يوماً',{single:1});return render()}const w=S.shifts[wk]=S.shifts[wk]||{};w._cfg={end:v};upd()}
 function setPerm(id,k,v){S.perms[id]=Object.assign({},S.perms[id]||{},{[k]:v});upd()}
 function setT(id,i,v){const w=S.shifts[wk]=S.shifts[wk]||{};(w[id]=w[id]||{})['t'+i]=v;upd()}
