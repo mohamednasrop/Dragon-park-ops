@@ -35,7 +35,7 @@ th{background:#efe8d4}td select{width:100%;padding:4px}
 .fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
 .fm label,.ta{display:flex;flex-direction:column;gap:3px;font-size:13px;margin-bottom:8px}
 textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;width:100%;min-height:62px}
-@page{size:A4;margin:12mm}.ov td:first-child,.ov th:first-child{position:sticky;right:0;background:#faf8f1;z-index:1}.ov th:first-child{background:#efe8d4}.ov td select,.ov td input[type=time]{min-width:100px}.prt{display:none}#pr{display:none}@media print{body.psh .ed{display:none!important}body.psh .prt{display:block!important}body.ppr main,body.ppr header,body.ppr #hero,body.ppr #lg{display:none!important}body.ppr #pr{display:block!important;border:0;padding:0;margin:0;max-width:none}}
+@page{size:A4;margin:12mm}.ov td select,.ov td input[type=time]{min-width:100px}.prt{display:none}#pr{display:none}@media print{body.psh .ed{display:none!important}body.psh .prt{display:block!important}body.ppr main,body.ppr header,body.ppr #hero,body.ppr #lg{display:none!important}body.ppr #pr{display:block!important;border:0;padding:0;margin:0;max-width:none}}
 @media print{header,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{border:0;padding:0;margin:0;max-width:none}}
 </style></head><body>
 <header><b id="hb"></b><nav id="nav"></nav><span id="sy" style="font-size:12px;color:#cfe6eb"></span><span id="hp" style="margin-inline-start:auto;font-size:13px;color:#cfe6eb"></span><button class="b g" style="padding:3px 10px" onclick="logout()">خروج</button></header>
@@ -105,13 +105,13 @@ function fromDocs(M){const s={games:[],emps:[],assign:{},arole:{},ops:{},shifts:
   else if(p=='meta/co')Object.assign(s.co,d);else if(p=='meta/logo')s.co.logo=d.logo||'';else if(p=='meta/banner')s.co.banner=d.banner||'';else if(p=='meta/shifttypes')s.sht=d.list||[]});
  return s}
 function merge(){const L=docs(),M=Object.assign({},L),R={};COLS.forEach(c=>Object.assign(R,RC[c]||{}));
- for(const p in R){if(!COLS.includes(p.split('/')[0]))continue;if(p.startsWith('members/')){M[p]=R[p];continue}if(!(p in L)){if(!(p in syn))M[p]=R[p]}else if(!(p in syn)||J(L[p])===syn[p])M[p]=R[p];syn[p]=J(R[p])}
- for(const p in syn)if(!(p in R)){if(p in L&&J(L[p])===syn[p]&&!p.startsWith('meta/'))delete M[p];delete syn[p]}
+ for(const p in R){if(!COLS.includes(p.split('/')[0])||inf.has(p))continue;if(p.startsWith('members/')){M[p]=R[p];continue}if(!(p in L)){if(!(p in syn))M[p]=R[p]}else if(!(p in syn)||J(L[p])===syn[p])M[p]=R[p];syn[p]=J(R[p])}
+ for(const p in syn)if(!(p in R)&&!inf.has(p)){if(p in L&&J(L[p])===syn[p]&&!p.startsWith('meta/'))delete M[p];delete syn[p]}
  S=fromDocs(M)}
 function save(){if(!DB||!ready)return;clearTimeout(tm);tm=setTimeout(flush,500)}
 async function flush(){const L=docs();
- for(const p of Object.keys(L)){const j=J(L[p]);if(syn[p]!==j){const old=syn[p];syn[p]=j;try{await DB.doc(p).set(JSON.parse(j))}catch(e){if(old===undefined)delete syn[p];else syn[p]=old;fail(e)}}}
- for(const p of Object.keys(syn))if(!(p in L)){const old=syn[p];delete syn[p];try{await DB.doc(p).delete()}catch(e){syn[p]=old;fail(e)}}}
+ for(const p of Object.keys(L)){const j=J(L[p]);if(syn[p]!==j){const old=syn[p];syn[p]=j;inf.add(p);try{await DB.doc(p).set(JSON.parse(j))}catch(e){if(old===undefined)delete syn[p];else syn[p]=old;fail(e)}inf.delete(p);}}
+ for(const p of Object.keys(syn))if(!(p in L)){const old=syn[p];delete syn[p];inf.add(p);try{await DB.doc(p).delete()}catch(e){syn[p]=old;fail(e)}inf.delete(p);}}
 function rr(){const a=document.activeElement;if(ready&&a&&a.closest&&a.closest('#m')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))dirty=1;else{keep=1;render()}}
 const SB_URL='https://upknbtdauxnakicimnds.supabase.co',SB_KEY='sb_publishable_7__L4RThdRgwfTAtUhL3iQ_nYa4QzMv';
 function lg(h){const e=$('#lg');e.innerHTML=h;e.style.display=h?'flex':'none'}
@@ -129,7 +129,7 @@ async function boot(session){lg('<div class="bx"><p>جارٍ التحميل...</
  ME=pr;meId=pr.id;meName=pr.name||'';adm=!!pr.is_owner;canW=!!pr.approved;
  if(!pr.approved){loading=0;return lg('<div class="bx"><h3>بانتظار الموافقة</h3><p>تم إنشاء حسابك. سيفعّله مالك البرنامج، ثم افتح الصفحة مرة أخرى.</p><button class="b" onclick="logout()">خروج</button></div>')}
  DB={doc:p=>({set:async d=>{const {error}=await sb.from('docs').upsert({path:p,data:d});if(error)throw error},delete:async()=>{const {error}=await sb.from('docs').delete().eq('path',p);if(error)throw error}})};
- await reload();initWk();ready=1;loading=0;lg('');stat('متصل · '+meName+' · '+roleL());
+ await reload();initWk();ready=1;loading=0;lg('');stat('متصل · '+meName+' · '+roleL()+' · '+VER);
  sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},ch=>{const o=ch.eventType=='DELETE'?ch.old:ch.new,p=o&&o.path;if(!p)return;const c=p.split('/')[0];if(c=='img')return;if(c=='ckt'||c=='ckr'||c=='mnt'||c=='invi'||c=='invm'){const Mx=c=='ckt'?CT:c=='ckr'?CK:c=='mnt'?MT:c=='invi'?INVI:INVM,id=p.slice(c.length+1);if(ch.eventType=='DELETE')delete Mx[id];else Mx[id]=ch.new.data;rr();return}RC[c]=RC[c]||{};if(ch.eventType=='DELETE')delete RC[c][p];else RC[c][p]=ch.new.data;if(ch.eventType=='DELETE'?!(p in syn):syn[p]===J(ch.new.data))return;merge();rr()}).subscribe();
  if(adm){await loadPf();sb.channel('pf').on('postgres_changes',{event:'*',schema:'public',table:'profiles'},loadPf).subscribe()}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});render()}
@@ -148,7 +148,7 @@ function render(){
  $('#nav').innerHTML=Object.entries(TABS).filter(([k])=>k!='users'||(adm&&DB)).map(([k,v])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
  $('#hb').innerHTML=(S.co.logo?`<img class="logo" src="${S.co.logo}">`:'')+esc(S.co.name||'إدارة الألعاب والموظفين');document.title=tab=='ops'?'تقرير التشغيل - '+day:(S.co.name||'إدارة الألعاب والموظفين');
 $('#hp').innerHTML=PR();$('#hero').innerHTML=(S.co.banner?`<img src="${S.co.banner}">`:HERO)+`<div class="ht"><b style="font-size:24px">${esc(S.co.name||'ملاهي دراجون بارك')}</b><div style="font-size:13px">نظام إدارة التشغيل · مصر القديمة، القاهرة</div></div>`;
- const sy=window.scrollY,sl=[...document.querySelectorAll('#m .ov')].map(e=>e.scrollLeft),kp=keep;keep=0;$('#m').innerHTML=loading?'<p class="muted">جارٍ تحميل البيانات المشتركة...</p>':V[tab]();if(!loading){lock();hydrate()}if(kp){window.scrollTo(0,sy);document.querySelectorAll('#m .ov').forEach((e,i)=>{e.scrollLeft=sl[i]||0})}
+ const sy=window.scrollY,sl=[...document.querySelectorAll('#m .ov')].map(e=>e.scrollLeft),kp=keep;keep=0;const hh=loading?'<p class="muted">جارٍ تحميل البيانات المشتركة...</p>':V[tab]();if(hh!==lastH){$('#m').innerHTML=hh;lastH=hh;if(!loading){lock();hydrate()}if(kp){window.scrollTo(0,sy);document.querySelectorAll('#m .ov').forEach((e,i)=>{e.scrollLeft=sl[i]||0})}}
 }
 const dateBar=(fn)=>`<div class="row noprint nv"><button class="b g" onclick="${fn}(-1)">اليوم السابق</button><input type="date" value="${day}" onchange="day=this.value;render()"><button class="b g" onclick="${fn}(1)">اليوم التالي</button><button class="b g" onclick="day=fmt(new Date());render()">اليوم</button></div>`;
 function mv(n){day=add(day,n);render()}
@@ -243,7 +243,7 @@ boats:{n:'مراكب البحيرة (Boats)',i:['هيكل المركب: لا ت�
 general:{n:'عام (General)',i:['الهيكل العام والتثبيت سليم','أحزمة الأمان / قيود الراكب تعمل','نظام الإيقاف الطارئ يعمل','الأرضيات والأسوار والمداخل سليمة','النظافة العامة للمنطقة','اللافتات وتعليمات الاستخدام واضحة','الإضاءة كافية','جاهزية المشغل وتدريبه','الإسعافات الأولية وطفاية الحريق متوفرة','حالة الطقس مناسبة للتشغيل']}};
 let CT={},CK={},MT={},IMG={},CF=null,CE=null,MF=null,ckv='home',ckId='',ckS={f:add(fmt(new Date()),-30),t:fmt(new Date()),g:''},mtv='day',mday=fmt(new Date()),mtR={f:'',t:''};
 const nowT=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-const okS=()=>stat('متصل · '+meName+' · '+roleL());
+const okS=()=>stat('متصل · '+meName+' · '+roleL()+' · '+VER);
 const ckType=g=>{const n=(g.name||'').toLowerCase();return /zip|زيب/.test(n)?'zipline':/rope|حبال|حبل/.test(n)?'highropes':/tramp|ترامب/.test(n)?'trampoline':/climb|تسلق/.test(n)?'climbing':/boat|مركب|قارب|لنش/.test(n)?'boats':'general'};
 const ckTpl=g=>{const t=CT[g.id];return t&&t.items?{type:t.type||ckType(g),items:t.items}:{type:ckType(g),items:CKL[ckType(g)].i}};
 const lastCk=id=>Object.values(CK).filter(r=>r.g==id).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))[0];
@@ -382,7 +382,7 @@ function anMain(){const [f,t]=anRange();return `<h2>📊 تحليل الأعطا
  <div class="row nv"><button class="b a nv" onclick="printAn()">📄 تقرير PDF للتحليل</button></div>
  <details class="noprint" style="margin-bottom:10px"><summary class="muted">مهلة الإصلاح المستهدفة بالساعات حسب الخطورة${adm?'':' (للمالك فقط)'}</summary><div class="fm" style="margin-top:8px">${MV.map(k=>`<label>${k}<input type="number" min="1" value="${slaH(k)}" ${adm?'':'disabled'} onchange="setSla('${k}',this.value)"></label>`).join('')}</div></details>
  <div class="doc">${anDoc(f,t)}</div>`}
-let keep=0,INVI={},INVM={},IVm=fmt(new Date()).slice(0,7),IV=null,ivv='month';
+const VER='v11',inf=new Set();let lastH='',keep=0,INVI={},INVM={},IVm=fmt(new Date()).slice(0,7),IV=null,ivv='month';
 const roleL=()=>adm?'المالك':PERMS.some(([k])=>P(k))?'تعديل':'مشاهدة فقط';
 async function setPreset(id,r){if(!r)return;const all=PERMS.map(x=>x[0]),L={viewer:[],ops:['assign','ops','shifts','check','maint','inv'],maint:['maint','check'],full:all}[r],u={};all.forEach(k=>{u['can_'+k]=L.includes(k)});const {error}=await sb.from('profiles').update(u).eq('id',id);if(error)dlg('تعذّر الحفظ: '+error.message,{single:1});loadPf()}
 const pnorm=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
