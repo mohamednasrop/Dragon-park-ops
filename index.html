@@ -115,7 +115,7 @@ async function flush(){const L=docs();
 function rr(){const a=document.activeElement;if(ready&&a&&a.closest&&a.closest('#m')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))dirty=1;else{keep=1;render()}}
 const SB_URL='https://upknbtdauxnakicimnds.supabase.co',SB_KEY='sb_publishable_7__L4RThdRgwfTAtUhL3iQ_nYa4QzMv';
 function lg(h){const e=$('#lg');e.innerHTML=h;e.style.display=h?'flex':'none'}
-function showLogin(msg){lg(`<form class="bx" onsubmit="event.preventDefault();doAuth()"><h2>${esc(S.co.name||'ملاهي دراجون بارك')}</h2><p class="muted">${mode=='in'?'تسجيل الدخول':'إنشاء حساب جديد'}</p>${mode=='up'?'<input id="an" placeholder="الاسم الكامل">':''}<input id="ae" type="email" placeholder="الإيميل" dir="ltr" autocomplete="username"><input id="ap" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" dir="ltr" autocomplete="${mode=='in'?'current-password':'new-password'}"><p style="color:#b3261e;min-height:20px">${esc(msg||'')}</p><button class="b" style="width:100%">${mode=='in'?'دخول':'إنشاء الحساب'}</button><p class="muted" style="text-align:center;cursor:pointer" onclick="mode=mode=='in'?'up':'in';showLogin()">${mode=='in'?'ليس لديك حساب؟ إنشاء حساب':'لديك حساب؟ تسجيل الدخول'}</p></form>`)}
+function showLogin(msg){lg(`<form class="bx" onsubmit="event.preventDefault();doAuth()"><h2>${esc(S.co.name||'ملاهي دراجون بارك')}</h2><p class="muted">${mode=='in'?'تسجيل الدخول':'إنشاء حساب جديد'}</p>${mode=='up'?'<input id="an" placeholder="الاسم الكامل">':''}<input id="ae" type="email" placeholder="الإيميل" dir="ltr" autocomplete="username"><input id="ap" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" dir="ltr" autocomplete="${mode=='in'?'current-password':'new-password'}"><p style="color:#b3261e;min-height:20px">${esc(msg||'')}</p><button class="b" style="width:100%">${mode=='in'?'دخول':'إنشاء الحساب'}</button><p class="muted" style="text-align:center;cursor:pointer;font-size:12px" onclick="resetSess()">مشكلة في الدخول؟ مسح بيانات الجلسة</p><p class="muted" style="text-align:center;cursor:pointer" onclick="mode=mode=='in'?'up':'in';showLogin()">${mode=='in'?'ليس لديك حساب؟ إنشاء حساب':'لديك حساب؟ تسجيل الدخول'}</p></form>`)}
 async function doAuth(){const e=$('#ae').value.trim(),p=$('#ap').value;if(!e||!p)return showLogin('أدخل الإيميل وكلمة المرور');
  if(mode=='in'){const {data,error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)return showLogin('بيانات الدخول غير صحيحة أو الحساب غير مؤكد');await boot(data.session)}
  else{const n=(($('#an')||{}).value||'').trim()||e.split('@')[0];const {data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{name:n}}});if(error)return showLogin(error.message);if(!data.session){mode='in';return showLogin('تم إنشاء الحساب. افتح رسالة التأكيد في بريدك ثم سجّل الدخول.')}await boot(data.session)}}
@@ -123,7 +123,8 @@ async function logout(){try{await sb.auth.signOut()}catch(e){}location.reload()}
 async function loadPf(){const {data}=await sb.from('profiles').select('*').order('created_at');PF=data||[];if(tab=='users')rr()}
 async function setPf(id,k,v){const {error}=await sb.from('profiles').update({[k]:v}).eq('id',id);if(error)dlg('تعذّر الحفظ: '+error.message,{single:1});loadPf()}
 async function reload(){const R={};let from=0;for(;;){const {data,error}=await sb.from('docs').select('path,data').not('path','like','ckt/%').not('path','like','ckr/%').not('path','like','mnt/%').not('path','like','img/%').order('path').range(from,from+999);if(error){fail(error);return}data.forEach(x=>{const c=x.path.split('/')[0];(R[c]=R[c]||{})[x.path]=x.data});if(data.length<1000)break;from+=1000}RC=R;merge();loadExtra();rr()}
-async function boot(session){lg('<div class="bx"><p>جارٍ التحميل...</p></div>');loading=1;render();
+async function boot(s0){try{await boot0(s0)}catch(e){loading=0;lg('<div class="bx"><p>تعذّر تحميل البيانات. '+esc((e&&e.message)||'')+'</p><button class="b" onclick="location.reload()">إعادة المحاولة</button> <button class="b g" onclick="resetSess()">مسح الجلسة</button></div>')}}
+async function boot0(session){lg('<div class="bx"><p>جارٍ التحميل...</p></div>');loading=1;render();
  const {data:pr,error}=await sb.from('profiles').select('*').eq('id',session.user.id).single();
  if(error||!pr){loading=0;return lg(`<div class="bx"><p>تعذّر تحميل حسابك. تأكد أن ملف SQL تم تشغيله. ${esc(error?error.message:'')}</p><button class="b" onclick="logout()">خروج</button></div>`)}
  ME=pr;meId=pr.id;meName=pr.name||'';adm=!!pr.is_owner;canW=!!pr.approved;
@@ -132,11 +133,12 @@ async function boot(session){lg('<div class="bx"><p>جارٍ التحميل...</
  await reload();initWk();ready=1;loading=0;lg('');stat('متصل · '+meName+' · '+roleL()+' · '+VER);
  sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},ch=>{const o=ch.eventType=='DELETE'?ch.old:ch.new,p=o&&o.path;if(!p)return;const c=p.split('/')[0];if(c=='img')return;if(c=='ckt'||c=='ckr'||c=='mnt'||c=='invi'||c=='invm'){const Mx=c=='ckt'?CT:c=='ckr'?CK:c=='mnt'?MT:c=='invi'?INVI:INVM,id=p.slice(c.length+1);if(ch.eventType=='DELETE')delete Mx[id];else Mx[id]=ch.new.data;rr();return}RC[c]=RC[c]||{};if(ch.eventType=='DELETE')delete RC[c][p];else RC[c][p]=ch.new.data;if(ch.eventType=='DELETE'?!(p in syn):syn[p]===J(ch.new.data))return;merge();rr()}).subscribe();
  if(adm){await loadPf();sb.channel('pf').on('postgres_changes',{event:'*',schema:'public',table:'profiles'},loadPf).subscribe()}
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});render()}
-function init(){loading=1;render();document.addEventListener('focusout',()=>{if(dirty){dirty=0;setTimeout(render,80)}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){reload();chkVer()}});render()}
+function init(){loading=1;render();chkVer();document.addEventListener('focusout',()=>{if(dirty){dirty=0;setTimeout(render,80)}});
  if(!window.supabase){lg('<div class="bx"><p>تعذّر تحميل مكتبة الاتصال. تحقق من الإنترنت وأعد المحاولة.</p></div>');return}
- sb=supabase.createClient(SB_URL,SB_KEY);
- sb.auth.getSession().then(({data})=>data.session?boot(data.session):showLogin())}
+ sb=supabase.createClient(SB_URL,SB_KEY,{auth:{lock:(n,t,f)=>f()}});
+ Promise.race([sb.auth.getSession().catch(()=>({data:{session:null}})),new Promise(r=>setTimeout(()=>r({data:{session:null},to:1}),8000))]).then(({data,to})=>data.session?boot(data.session):showLogin(to?'تعذّر الاتصال بالجلسة. أدخل بياناتك للدخول من جديد.':''))}
+function resetSess(){try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()}
 
 
 function upd(){save();keep=1;render()}
@@ -382,7 +384,7 @@ function anMain(){const [f,t]=anRange();return `<h2>📊 تحليل الأعطا
  <div class="row nv"><button class="b a nv" onclick="printAn()">📄 تقرير PDF للتحليل</button></div>
  <details class="noprint" style="margin-bottom:10px"><summary class="muted">مهلة الإصلاح المستهدفة بالساعات حسب الخطورة${adm?'':' (للمالك فقط)'}</summary><div class="fm" style="margin-top:8px">${MV.map(k=>`<label>${k}<input type="number" min="1" value="${slaH(k)}" ${adm?'':'disabled'} onchange="setSla('${k}',this.value)"></label>`).join('')}</div></details>
  <div class="doc">${anDoc(f,t)}</div>`}
-const VER='v11',inf=new Set();let lastH='',keep=0,INVI={},INVM={},IVm=fmt(new Date()).slice(0,7),IV=null,ivv='month';
+const VER='v13',inf=new Set();let lastH='',keep=0,INVI={},INVM={},IVm=fmt(new Date()).slice(0,7),IV=null,ivv='month';
 const roleL=()=>adm?'المالك':PERMS.some(([k])=>P(k))?'تعديل':'مشاهدة فقط';
 async function setPreset(id,r){if(!r)return;const all=PERMS.map(x=>x[0]),L={viewer:[],ops:['assign','ops','shifts','check','maint','inv'],maint:['maint','check'],full:all}[r],u={};all.forEach(k=>{u['can_'+k]=L.includes(k)});const {error}=await sb.from('profiles').update(u).eq('id',id);if(error)dlg('تعذّر الحفظ: '+error.message,{single:1});loadPf()}
 const pnorm=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
@@ -420,6 +422,7 @@ function ivDoc(m){const r=INVM[m];if(!r)return '';const it=ivItems(),s=ivSum(r),
  return hdr('تقرير جرد معدات التشغيل')+`<table><tr><th>الشهر</th><td>${m}</td><th>تاريخ الجرد</th><td>${r.date||''}</td></tr><tr><th>القائم بالجرد</th><td>${esc(r.by||'')}</td><th>الملخص</th><td>تم جرد ${s.cn} من ${s.n} · نقص ${s.sh} · غير سليمة ${s.bad}</td></tr></table>
  <table style="margin-top:10px"><tr><th style="width:4%">#</th><th>المعدة</th><th>القسم / اللعبة</th><th style="width:8%">المعياري</th><th style="width:8%">الفعلي</th><th style="width:7%">الفرق</th><th style="width:11%">الحالة</th><th>ملاحظات</th><th style="width:9%">الشهر السابق</th></tr>${it.map((x,i)=>{const w=r.rows[x.id]||{},d=w.q===''||w.q==null?null:w.q-(x.exp||0),pq=pm&&pm.rows[x.id]?pm.rows[x.id].q:null;return `<tr style="${w.c&&w.c!='سليم'?'background:#fdeceb':d!=null&&d<0?'background:#fff4d6':''}"><td>${i+1}</td><td><b>${esc(x.n)}</b></td><td>${esc(x.cat||'')}${x.g&&G(x.g)?' · '+esc(G(x.g).name):''}</td><td style="text-align:center">${x.exp||0}</td><td style="text-align:center">${w.q==null||w.q===''?'—':w.q}</td><td style="text-align:center">${d==null?'—':(d>0?'+':'')+d}</td><td>${esc(w.c||'سليم')}</td><td>${esc(w.n||'')}</td><td style="text-align:center">${pq==null||pq===''?'—':pq}</td></tr>`}).join('')}</table>${r.note?`<h4>ملاحظات عامة</h4><div class="note">${esc(r.note)}</div>`:''}<div class="sig"><div>القائم بالجرد: ${esc(r.by||'')}</div><div>مدير التشغيل</div></div>`}
 async function printIv(m){if(IV&&IV.month==m)await ivSave(true);if(!INVM[m])return dlg('احفظ الجرد أولاً',{single:1});printHtml(ivDoc(m))}
+async function chkVer(){try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const VER='([^']+)'/);if(m&&m[1]!=VER&&!document.getElementById('uvb')){const b=document.createElement('div');b.id='uvb';b.className='noprint';b.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#d9a21b;color:#000;padding:10px;text-align:center;z-index:70';b.innerHTML='يوجد تحديث جديد للبرنامج <button class="b" style="margin-right:10px" onclick="location.href=location.pathname+\'?v=\'+Date.now()">تحديث الآن</button>';document.body.appendChild(b)}}catch(e){}}
 function addGame(){const n=$('#gn').value.trim();if(!n)return;S.games.push({id:uid(),name:n});upd()}
 async function renG(id){const g=G(id),n=await dlg('اسم اللعبة',{input:1,val:g.name});if(n&&n.trim()){g.name=n.trim();upd()}}
 async function delG(id){if(await dlg('حذف اللعبة؟ سيبقى التقرير القديم بدونها.')){S.games=S.games.filter(g=>g.id!=id);upd()}}
