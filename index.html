@@ -26,7 +26,7 @@ th{background:#efe8d4}td select{width:100%;padding:4px}
 .s1{background:#fff4d6}.s2{background:#dcecf7}.s3{background:#eee;color:#777}
 .emp{display:flex;gap:10px;align-items:center}.muted{color:#6b7f86;font-size:13px}
 .hide{display:none}#lg{display:none;position:fixed;inset:0;background:linear-gradient(135deg,#062f27,#0b5a48);align-items:center;justify-content:center;z-index:60}.card{box-shadow:0 2px 6px #0001}#hero{position:relative;height:150px;overflow:hidden;background:#0c3b46}#hero svg,#hero img{width:100%;height:100%;display:block;object-fit:cover}.ht{position:absolute;top:12px;right:18px;color:#fff;text-shadow:0 2px 8px #000a}.gi{width:100%;height:120px;object-fit:cover;border-radius:6px;margin-bottom:6px;display:block}.ph{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b5a48,#d9a21b);color:#fff;font-size:34px}.gt{width:34px;height:34px;border-radius:6px;object-fit:cover}.ov{overflow-x:auto}
-.doc{background:#fff;border:1px solid var(--line);padding:22px;max-width:800px;margin:16px auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.doc{overflow-x:auto;min-width:0;box-sizing:border-box;background:#fff;border:1px solid var(--line);padding:22px;max-width:800px;margin:16px auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .doc h4{margin:16px 0 6px;font-size:15px;background:#efe8d4;padding:5px 10px;border-right:4px solid var(--pri)}
 .doc .note{white-space:pre-wrap;min-height:22px;padding:0 8px;line-height:1.7}
 .doc td,.doc th{font-size:13px}.doc th{width:18%}
@@ -45,8 +45,8 @@ body.mo #dw{transform:none}body.mo #sc{display:block}
 #nav button.on{background:#fff;color:#0b5a48;font-weight:700}
 #nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){#dw{transition:none}}
-.prt{display:none}#pr{display:none}@media print{body.psh .ed{display:none!important}body.psh .prt{display:block!important}body.ppr main,body.ppr header,body.ppr #hero,body.ppr #lg{display:none!important}body.ppr #pr{display:block!important;border:0;padding:0;margin:0;max-width:none}}
-@media print{header,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{border:0;padding:0;margin:0;max-width:none}}
+.prt{display:none}main{min-width:0}body{overflow-x:hidden}@media(max-width:600px){.doc{padding:12px}.doc td,.doc th{padding:4px 5px}}#pr{display:none}@media print{body.psh .ed{display:none!important}body.psh .prt{display:block!important}body.ppr main,body.ppr header,body.ppr #hero,body.ppr #lg{display:none!important}body.ppr #pr{display:block!important;border:0;padding:0;margin:0;max-width:none}}
+@media print{header,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{border:0;padding:0;margin:0;max-width:none;overflow:visible}}
 </style></head><body>
 <header><button id="mb" onclick="openMenu()" aria-label="القائمة"><span></span><span></span><span></span></button><b id="hb"></b><span id="sy" style="font-size:11px;color:#d7efe6;margin-inline-start:auto"></span></header>
 <div id="sc" class="noprint" onclick="closeMenu()"></div>
@@ -400,7 +400,7 @@ function anMain(){const [f,t]=anRange();return `<h2>📊 تحليل الأعطا
  <div class="row nv"><button class="b a nv" onclick="printAn()">📄 تقرير PDF للتحليل</button></div>
  <details class="noprint" style="margin-bottom:10px"><summary class="muted">مهلة الإصلاح المستهدفة بالساعات حسب الخطورة${adm?'':' (للمالك فقط)'}</summary><div class="fm" style="margin-top:8px">${MV.map(k=>`<label>${k}<input type="number" min="1" value="${slaH(k)}" ${adm?'':'disabled'} onchange="setSla('${k}',this.value)"></label>`).join('')}</div></details>
  <div class="doc">${anDoc(f,t)}</div>`}
-const VER='v19',inf=new Set();let lastH='',keep=0,INVI={},INVM={},IVm=fmt(new Date()).slice(0,7),IV=null,ivv='month';
+const VER='v20',inf=new Set();let lastH='',keep=0,INVI={},INVM={},IVm=fmt(new Date()).slice(0,7),IV=null,ivv='month';
 const roleL=()=>adm?'المالك':PERMS.some(([k])=>P(k))?'تعديل':'مشاهدة فقط';
 const RLS={viewer:[],ops:['assign','ops','shifts','check','maint','inv'],maint:['maint','check'],full:PERMS.map(x=>x[0])};
 function roleOf(p){const on=PERMS.map(x=>x[0]).filter(k=>p['can_'+k]);for(const [r,L] of Object.entries(RLS))if(L.length==on.length&&L.every(k=>on.includes(k)))return r;return 'custom'}
@@ -514,13 +514,14 @@ function loadJs(u){return new Promise((ok,no)=>{const e=document.createElement('
 async function loadLib(){if(!window.html2canvas)await loadJs('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');if(!window.jspdf)await loadJs('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js')}
 const isBlank=cv=>{const c=document.createElement('canvas');c.width=60;c.height=Math.max(20,Math.round(60*cv.height/cv.width));const g=c.getContext('2d');g.drawImage(cv,0,0,c.width,c.height);const d=g.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]<235||d[i+1]<235||d[i+2]<235)n++;return n<15};
 async function shareDoc(h,name){stat('جارٍ إنشاء PDF...');let wr;try{await loadLib();try{await document.fonts.ready}catch(e){}
- wr=document.createElement('div');wr.style.cssText='position:absolute;top:0;left:0;width:800px;background:#fff;z-index:-1';const el=document.createElement('div');el.className='doc';el.style.cssText='width:780px;background:#fff;padding:16px;direction:rtl;margin:0;border:0;max-width:none';el.innerHTML=h;el.querySelectorAll('.noprint').forEach(x=>x.remove());wr.appendChild(el);document.body.appendChild(wr);
+ wr=document.createElement('div');wr.style.cssText='position:absolute;top:0;left:0;width:800px;background:#fff;z-index:-1';const el=document.createElement('div');el.className='doc';el.style.cssText='width:780px;background:#fff;padding:16px;direction:rtl;margin:0;border:0;max-width:none;overflow:visible';el.innerHTML=h;el.querySelectorAll('.noprint').forEach(x=>x.remove());wr.appendChild(el);document.body.appendChild(wr);
  await Promise.all([...el.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));window.scrollTo(0,0);await new Promise(r=>setTimeout(r,150));
- const H=el.scrollHeight,sc=Math.max(.6,Math.min(2,Math.sqrt(12e6/(780*Math.max(H,1))))),t0=el.getBoundingClientRect().top;
+ let W=780;const sw=el.scrollWidth;if(sw>W+6){W=Math.min(1500,sw+4);el.style.width=W+'px';wr.style.width=(W+20)+'px';await new Promise(r=>setTimeout(r,100))}
+ const land=W>900,H=el.scrollHeight,sc=Math.max(.6,Math.min(2,Math.sqrt(12e6/(W*Math.max(H,1))))),t0=el.getBoundingClientRect().top;
  const bd=[...el.querySelectorAll('tr,h3,h4,p,li,.sig,.rh,.card')].map(e=>(e.getBoundingClientRect().bottom-t0)*sc),fb=[...el.querySelectorAll('[style*="page-break-after"]')].map(e=>(e.getBoundingClientRect().bottom-t0)*sc);
- const cv=await html2canvas(el,{scale:sc,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:800,scrollX:0,scrollY:0});
+ const cv=await html2canvas(el,{scale:sc,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:W+20,scrollX:0,scrollY:0});
  if(isBlank(cv)){okS();dlg('ظهرت الصفحة فارغة على هذا المتصفح. استخدم «طباعة / حفظ PDF» ثم شارك الملف من تطبيق الملفات.',{single:1});return}
- const pdf=new jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'}),m=8,iw=194,ih=281,ppm=cv.width/iw,pgH=Math.floor(ih*ppm);let y=0,first=true;
+ const pdf=new jspdf.jsPDF({unit:'mm',format:'a4',orientation:land?'landscape':'portrait'}),m=8,iw=land?281:194,ih=land?194:281,ppm=cv.width/iw,pgH=Math.floor(ih*ppm);let y=0,first=true;
  while(y<cv.height-2){const lim=y+pgH;let cut=Math.min(lim,cv.height);const f=fb.find(b=>b>y+5&&b<=lim);if(f)cut=f;else if(lim<cv.height){const c=bd.filter(b=>b>y+pgH*.4&&b<=lim);if(c.length)cut=Math.max(...c)}
   cut=Math.round(cut);if(cut<=y)cut=Math.min(lim,cv.height);const hh=cut-y,pc=document.createElement('canvas');pc.width=cv.width;pc.height=hh;const g=pc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,pc.width,hh);g.drawImage(cv,0,y,cv.width,hh,0,0,cv.width,hh);if(!first)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',.9),'JPEG',m,m,iw,hh/ppm);y=cut;first=false}
  const blob=pdf.output('blob');okS();shareBox(new File([blob],name.replace(/[\\\/:*?"<>|]/g,'_')+'.pdf',{type:'application/pdf'}))}catch(e){okS();dlg('تعذّر إنشاء PDF: '+((e&&e.message)||'تحقق من الإنترنت')+'. جرّب «طباعة / حفظ PDF».',{single:1})}finally{if(wr)wr.remove()}}
