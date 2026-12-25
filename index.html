@@ -1,17 +1,17 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إدارة الألعاب والموظفين</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#1c2b2a;--pri:#0b5a48;--acc:#d9a21b;--bg:#f7f5ef;--line:#ddd6c3}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}.ov2{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:50}.bx{background:#fff;color:var(--ink);padding:18px;border-radius:10px;width:min(340px,90%)}.bx input{width:100%;margin-bottom:10px}body{margin:0;font:15px Tajawal,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:linear-gradient(160deg,#0b5a48,#13896b);color:#fff;padding:8px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:40}
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#0f172a;--pri:#045d4a;--acc:#d99a0b;--bg:#f4f6f5;--line:#cbd5d1}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}.ov2{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:50}.bx{background:#fff;color:var(--ink);padding:18px;border-radius:10px;width:min(340px,90%)}.bx input{width:100%;margin-bottom:10px}body{margin:0;font:15px/1.6 "IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+header{background:linear-gradient(135deg,#044d3d,#0a7a61);color:#fff;padding:8px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:40}
 header b{font-size:17px;margin-left:16px;display:flex;align-items:center;gap:8px}.logo{height:34px;max-width:120px;object-fit:contain;background:#fff;border-radius:4px;padding:2px}.rh{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--acc);padding-bottom:8px;margin-bottom:10px}.rh .logo{height:60px;max-width:180px;padding:0;background:none}
 nav button{background:transparent;color:#cfe6eb;border:0;padding:9px 14px;font:inherit;cursor:pointer;border-radius:6px}
 nav button.on{background:#fff;color:var(--pri);font-weight:bold}
 main{padding:16px;max-width:1150px;margin:auto}
 h2{margin:0 0 12px;font-size:19px}
 button.b,label.b{background:var(--pri);color:#fff;border:0;border-radius:22px;padding:9px 16px;font:inherit;cursor:pointer;display:inline-block}
-button.b.a{background:var(--acc);color:#2b2000}button.b.g{background:#efe8d4;color:var(--ink)}
+button.b.a{background:var(--acc);color:#2b2000}button.b.g{background:#e5ebe8;color:#0f172a;font-weight:600}
 button.x{background:none;border:0;color:#b3261e;cursor:pointer;font-size:16px}
 input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -22,9 +22,9 @@ input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-ra
 .av{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--pri);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;flex:none}
 .big{width:64px;height:64px;font-size:24px}
 table{border-collapse:collapse;width:100%;background:#fff}th,td{border:1px solid var(--line);padding:6px 8px;text-align:right}
-th{background:#efe8d4}td select{width:100%;padding:4px}
+th{background:#e2ebe7;color:#0f172a;font-weight:700}td select{width:100%;padding:4px}
 .s1{background:#fff4d6}.s2{background:#dcecf7}.s3{background:#eee;color:#777}
-.emp{display:flex;gap:10px;align-items:center}.muted{color:#6b7f86;font-size:13px}
+.emp{display:flex;gap:10px;align-items:center}.muted{color:#475569;font-size:13px}
 .hide{display:none}#lg{display:none;position:fixed;inset:0;background:linear-gradient(135deg,#062f27,#0b5a48);align-items:center;justify-content:center;z-index:60}.card{box-shadow:0 2px 6px #0001}#hero{position:relative;height:150px;overflow:hidden;background:#0c3b46}#hero svg,#hero img{width:100%;height:100%;display:block;object-fit:cover}.ht{position:absolute;top:12px;right:18px;color:#fff;text-shadow:0 2px 8px #000a}.gi{width:100%;height:120px;object-fit:cover;border-radius:6px;margin-bottom:6px;display:block}.ph{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b5a48,#d9a21b);color:#fff;font-size:34px}.gt{width:34px;height:34px;border-radius:6px;object-fit:cover}.ov{overflow-x:auto}
 .doc{overflow-x:auto;min-width:0;box-sizing:border-box;background:#fff;border:1px solid var(--line);padding:22px;max-width:800px;margin:16px auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .doc h4{margin:16px 0 6px;font-size:15px;background:#efe8d4;padding:5px 10px;border-right:4px solid var(--pri)}
@@ -60,10 +60,10 @@ body.mo #dw{transform:none}body.mo #sc{display:block}
 .dp-kpi strong{font-size:28px;line-height:1.1}
 .dp-kpi span{font-size:13px;font-weight:700}
 .dp-kpi small{font-size:11px;opacity:.82}
-.dp-kpi.k-blue{background:#dcebfa;color:#1a4b8c}
-.dp-kpi.k-amber{background:#fff0cf;color:#9a5b00}
-.dp-kpi.k-green{background:#ddf1e6;color:#1b6e3a}
-.dp-kpi.k-red{background:#ffe1de;color:#b3261e}
+.dp-kpi.k-blue{background:#dbeafe;color:#1e3a8a;border-color:#93c5fd}
+.dp-kpi.k-amber{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+.dp-kpi.k-green{background:#d1fae5;color:#065f46;border-color:#6ee7b7}
+.dp-kpi.k-red{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
 .dp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .dp-chip{border:1px solid var(--line);background:#f7f5ef;color:var(--ink);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
 .dp-chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
