@@ -47,6 +47,36 @@ body.mo #dw{transform:none}body.mo #sc{display:block}
 @media (prefers-reduced-motion:reduce){#dw{transition:none}}
 .prt{display:none}main{min-width:0}body{overflow-x:hidden}@media(max-width:600px){.doc{padding:12px}.doc td,.doc th{padding:4px 5px}}#pr{display:none}@media print{body.psh .ed{display:none!important}body.psh .prt{display:block!important}body.ppr main,body.ppr header,body.ppr #hero,body.ppr #lg{display:none!important}body.ppr #pr{display:block!important;border:0;padding:0;margin:0;max-width:none}}
 @media print{header,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{border:0;padding:0;margin:0;max-width:none;overflow:visible}}
+
+.dp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.dp-pill{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:#e3efe8;color:#1b6e3a;border:1px solid #2e9e5b55}
+.dp-pill.warn{background:#fff0cf;color:#9a5b00;border-color:#d9a21b88}
+.dp-pill.bad{background:#ffe1de;color:#b3261e;border-color:#d6454588}
+.dp-alert{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff4e5;border-right:4px solid #d97706;padding:10px 12px;border-radius:12px;margin-bottom:12px;font-size:13px;font-weight:600}
+.dp-alert.stop{background:#ffe5e2;border-right-color:#d64545;color:#8f1d14}
+.dp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media(min-width:760px){.dp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dp-kpi{border-radius:14px;padding:14px 10px;text-align:center;display:flex;flex-direction:column;gap:3px;border:1px solid rgba(0,0,0,.05)}
+.dp-kpi strong{font-size:28px;line-height:1.1}
+.dp-kpi span{font-size:13px;font-weight:700}
+.dp-kpi small{font-size:11px;opacity:.82}
+.dp-kpi.k-blue{background:#dcebfa;color:#1a4b8c}
+.dp-kpi.k-amber{background:#fff0cf;color:#9a5b00}
+.dp-kpi.k-green{background:#ddf1e6;color:#1b6e3a}
+.dp-kpi.k-red{background:#ffe1de;color:#b3261e}
+.dp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.dp-chip{border:1px solid var(--line);background:#f7f5ef;color:var(--ink);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.dp-chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.dp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px;border-bottom:1px solid #eee8d8;font-size:13px}
+.dp-row:last-child{border-bottom:0}
+.dp-bbar{display:none}
+@media(max-width:700px){
+  body.has-bbar main{padding-bottom:76px}
+  .dp-bbar{position:fixed;bottom:0;left:0;right:0;z-index:35;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 14px rgba(0,0,0,.07)}
+  .dp-bbar button{background:transparent;border:0;border-radius:10px;padding:6px 2px;font:inherit;font-size:11px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+  .dp-bbar button.on{background:#e3efe8;color:var(--pri);font-weight:700}
+}
+
 </style></head><body>
 <header><button id="mb" onclick="openMenu()" aria-label="القائمة"><span></span><span></span><span></span></button><b id="hb"></b><span id="sy" style="font-size:11px;color:#d7efe6;margin-inline-start:auto"></span></header>
 <div id="sc" class="noprint" onclick="closeMenu()"></div>
@@ -160,6 +190,7 @@ function render(){
  $('#hb').innerHTML=(S.co.logo?`<img class="logo" src="${S.co.logo}">`:'')+esc(S.co.name||'إدارة الألعاب والموظفين');document.title=tab=='ops'?'تقرير التشغيل - '+day:(S.co.name||'إدارة الألعاب والموظفين');
 $('#hp').innerHTML=PR();$('#hero').innerHTML=(S.co.banner?`<img src="${S.co.banner}">`:HERO)+`<div class="ht"><b style="font-size:24px">${esc(S.co.name||'ملاهي دراجون بارك')}</b><div style="font-size:13px">نظام إدارة التشغيل · مصر القديمة، القاهرة</div></div>`;
  const sy=window.scrollY,sl=[...document.querySelectorAll('#m .ov')].map(e=>e.scrollLeft),kp=keep;keep=0;const hh=loading?'<p class="muted">جارٍ تحميل البيانات المشتركة...</p>':!canView(tab)?'<p class="muted">لا تملك صلاحية مشاهدة هذه الصفحة. يمنحك المالك الصلاحية من تبويب المشرفين.</p>':V[tab]();if(hh!==lastH){$('#m').innerHTML=hh;lastH=hh;if(!loading){lock();hydrate()}if(kp){window.scrollTo(0,sy);document.querySelectorAll('#m .ov').forEach((e,i)=>{e.scrollLeft=sl[i]||0})}}
+document.body.classList.toggle('has-bbar',!!document.querySelector('#m .dp-bbar'));
 }
 const dateBar=(fn)=>`<div class="row noprint nv"><button class="b g" onclick="${fn}(-1)">اليوم السابق</button><input type="date" value="${day}" onchange="day=this.value;render()"><button class="b g" onclick="${fn}(1)">اليوم التالي</button><button class="b g" onclick="day=fmt(new Date());render()">اليوم</button></div>`;
 function mv(n){day=add(day,n);render()}
@@ -481,20 +512,45 @@ async function pmSet(id,k,v){PM[id][k]=v;await dset('pm/'+id,PM[id]);if(k!='task
 async function pmDone(id){const n=await dlg('ملاحظة التنفيذ (اختياري)',{input:1,val:''});if(n===null)return;const x=PM[id];x.last=fmt(new Date());x.hist=[{d:x.last,by:meName,n:n.trim()}].concat(x.hist||[]).slice(0,30);if(await dset('pm/'+id,x))render()}
 async function pmDel(id){if(await dlg('حذف المهمة؟')&&await ddel('pm/'+id)){delete PM[id];render()}}
 function printPm(){const L=Object.values(PM).map(pmInfo).sort((a,b)=>a.d-b.d);printHtml(hdr('جدول الصيانة الوقائية')+`<table><tr><th>اللعبة</th><th>المهمة</th><th>كل (يوم)</th><th>آخر تنفيذ</th><th>الاستحقاق</th><th>الحالة</th></tr>${L.map(i=>`<tr><td>${esc(i.x.gn||'عام')}</td><td>${esc(i.x.task)}</td><td style="text-align:center">${i.x.every||30}</td><td>${i.x.last||'—'}</td><td>${i.due}</td><td style="color:${i.st=='late'?'#b3261e':'#000'}"><b>${pmLb(i)}</b></td></tr>`).join('')}</table><div class="sig"><div>${PR()}</div><div>مدير التشغيل</div></div>`,'الصيانة الوقائية')}
-function dashMain(){const T=fmt(new Date()),asg=S.assign[T]||{},work=S.emps.filter(e=>isWork(shiftOf(e.id,T))),lv=S.emps.filter(e=>{const v=shiftOf(e.id,T);return v&&!isWork(v)}),as=new Set(Object.values(asg).flat()),un=work.filter(e=>!as.has(e.id)),open=Object.values(MT).filter(f=>f.status!='تم الحل').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),stops=open.filter(f=>f.sev=='إيقاف اللعبة'),ckn=S.games.filter(g=>!ckToday(g.id)),pms=Object.values(PM).map(pmInfo).filter(x=>x.st!='ok').sort((a,b)=>a.d-b.d);
- const sh=(n,l,c,s)=>`<div class="card" style="text-align:center;border:0;background:${c=='#d64545'?'#ffe1de':c=='#d9770e'?'#fff0cf':c=='#2e9e5b'?'#ddf1e6':'#dcebfa'}"><div style="font-size:30px;font-weight:bold;color:${c||'#0b5a48'}">${n}</div><div>${l}</div>${s?`<div class="muted" style="font-size:12px">${s}</div>`:''}</div>`,R='#d64545',G2='#2e9e5b',O='#d9770e',cards=[];
- if(canView('shifts')||canView('day'))cards.push(sh(work.length,'موظفون على شفت عمل اليوم','','إجازة: '+lv.length+' · غير موزعين: '+un.length));
- if(canView('mt')){cards.push(sh(open.length,'أعطال مفتوحة',open.length?O:G2));cards.push(sh(stops.length,'ألعاب متوقفة بسبب عطل',stops.length?R:G2))}
- if(canView('ck'))cards.push(sh(ckn.length,'ألعاب لم تُشيَّك اليوم',ckn.length?R:G2,'تم '+(S.games.length-ckn.length)+' من '+S.games.length));
- if(canView('mt'))cards.push(sh(pms.length,'مهام وقائية متأخرة / قريبة',pms.some(x=>x.st=='late')?R:G2));
- if(canView('use'))cards.push(sh(Object.values(USE).filter(x=>x.date==T).reduce((a,x)=>a+(+x.n||0),0),'رحلات اليوم'));
- const q=(l,f)=>`<button class="b g" onclick="${f}">${l}</button>`;
- return `<h2>🏠 لوحة اليوم — ${DN[di(T)]} ${T}</h2><div class="row nv">${canView('ck')?q('✅ بدء تشييك',"go('ck')"):''}${canView('mt')?q('🔧 تسجيل عطل',"newMt();go('mt')"):''}${canView('day')?q('🗓️ توزيع اليوم',"go('day')"):''}${canView('mr')?q('📑 التقرير الشهري',"go('mr')"):''}</div>
- <div class="grid" style="margin-bottom:12px">${cards.join('')||'<p class="muted">لا توجد بيانات مفعّلة لحسابك بعد. اطلب من المالك تفعيل التقارير.</p>'}</div>
- ${canView('ck')&&ckn.length?`<div class="card" style="border-color:#d64545;margin-bottom:10px"><h3 style="color:#b3261e">⚠ ألعاب لم تُشيَّك اليوم</h3><ul>${ckn.map(g=>`<li><b>${esc(g.name)}</b>${esc(respTxt(g.id))}</li>`).join('')}</ul></div>`:''}
- ${canView('mt')&&open.length?`<div class="card" style="margin-bottom:10px"><h3>أعطال مفتوحة (الأقدم أولاً)</h3><ul>${open.slice(0,6).map(f=>`<li><b>${esc(f.gn||'عام')}</b> — ${esc(f.desc).slice(0,60)} <span class="muted">(${f.date} · ${esc(f.sev)})</span></li>`).join('')}</ul></div>`:''}
- ${canView('mt')&&pms.length?`<div class="card" style="margin-bottom:10px"><h3>صيانة وقائية مستحقة</h3><ul>${pms.slice(0,6).map(i=>`<li><b>${esc(i.x.gn||'عام')}</b> — ${esc(i.x.task)} <span style="color:${i.st=='late'?'#b3261e':'#d9770e'}">(${pmLb(i)})</span></li>`).join('')}</ul></div>`:''}
- ${(canView('shifts')||canView('day'))&&un.length?`<div class="card"><h3>على شفت عمل وغير موزعين على لعبة</h3><p>${un.map(e=>esc(e.name)).join('، ')}</p></div>`:''}`}
+let DF={f:'all',allOpen:0,allPm:0};
+function dashMain(){
+ const T=fmt(new Date()),asg=S.assign[T]||{},work=S.emps.filter(e=>isWork(shiftOf(e.id,T))),lv=S.emps.filter(e=>{const v=shiftOf(e.id,T);return v&&!isWork(v)});
+ const as=new Set(Object.values(asg).flat()),un=work.filter(e=>!as.has(e.id));
+ const open=Object.values(MT).filter(f=>f.status!='تم الحل').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const stops=open.filter(f=>f.sev=='إيقاف اللعبة'),urg=open.filter(f=>f.sev=='عاجل');
+ const ckn=S.games.filter(g=>!ckToday(g.id)),pms=Object.values(PM).map(pmInfo).filter(x=>x.st!='ok').sort((a,b)=>a.d-b.d);
+ const rides=Object.values(USE).filter(x=>x.date==T).reduce((a,x)=>a+(+x.n||0),0);
+ const totG=S.games.length,readyPct=totG?Math.max(0,Math.round(((totG-stops.length)/totG)*100)):100;
+ const pillCls=stops.length?'bad':(urg.length||pms.some(x=>x.st=='late'))?'warn':'';
+ const kpi=(n,l,cls,s)=>`<div class="dp-kpi ${cls}"><strong>${n}</strong><span>${l}</span><small>${s||'&nbsp;'}</small></div>`;
+ const cards=[];
+ if(canView('shifts')||canView('day'))cards.push(kpi(work.length,'موظفون على الشفت','k-blue','إجازة '+lv.length+' · غير موزعين '+un.length));
+ if(canView('mt')){
+  cards.push(kpi(open.length,'أعطال مفتوحة',open.length?'k-amber':'k-green','عاجل '+urg.length+(open[0]?' · الأقدم '+open[0].date.slice(5):'')));
+  cards.push(kpi(stops.length,'ألعاب متوقفة',stops.length?'k-red':'k-green',stops.length?'إيقاف فوري':'جاهز'));
+ }
+ if(canView('ck'))cards.push(kpi(ckn.length,'لم يُشيَّك اليوم',ckn.length?'k-red':'k-green','تم '+(totG-ckn.length)+' من '+totG));
+ if(canView('mt'))cards.push(kpi(pms.length,'مهام وقائية',pms.some(x=>x.st=='late')?'k-amber':'k-green','متأخرة/قريبة'));
+ if(canView('use'))cards.push(kpi(rides,'رحلات اليوم','k-blue',rides>=200?'ذروة':'تشغيل'));
+ const topAlert=stops[0]||urg[0];
+ const flt=DF.f;
+ const openF=open.filter(f=>{
+  if(flt=='all')return true;
+  if(flt=='urgent')return f.sev=='عاجل'||f.sev=='إيقاف اللعبة';
+  return (f.gn||'').toLowerCase().includes(flt.toLowerCase());
+ });
+ const chips=[['all','الكل'],['urgent','عاجل / إيقاف'],['tramp','Trampoline'],['zip','Zipline'],['rope','High Ropes']];
+ const bbar=`<div class="dp-bbar noprint"><button class="${tab=='dash'?'on':''}" onclick="go('dash')">🏠<span>الرئيسية</span></button><button class="${tab=='day'?'on':''}" onclick="go('day')">🗓️<span>التوزيع</span></button><button class="${tab=='mt'?'on':''}" onclick="go('mt')">🔧<span>الأعطال</span></button><button class="${tab=='mr'?'on':''}" onclick="go('mr')">📑<span>التقارير</span></button></div>`;
+ return `<div class="dp-head"><h2 style="margin:0">🏠 لوحة اليوم — ${DN[di(T)]} ${T}</h2><span class="dp-pill ${pillCls}">جاهزية التشغيل ${readyPct}%</span></div>
+ <div class="row nv">${canView('ck')?`<button class="b g" onclick="go('ck')">✅ بدء تشييك</button>`:''}${canView('mt')?`<button class="b g" onclick="newMt();go('mt')">🔧 تسجيل عطل</button>`:''}${canView('day')?`<button class="b g" onclick="go('day')">🗓️ توزيع اليوم</button>`:''}${canView('mr')?`<button class="b g" onclick="go('mr')">📑 التقرير الشهري</button>`:''}</div>
+ ${topAlert?`<div class="dp-alert ${stops.length?'stop':''}"><span>⚠️ ${esc(topAlert.sev)}: ${esc(topAlert.gn||'عام')} — ${esc(topAlert.desc).slice(0,65)}</span><button class="b" style="padding:5px 11px;font-size:12px" onclick="mday='${topAlert.date}';go('mt')">فتح</button></div>`:''}
+ <div class="dp-grid">${cards.join('')||'<p class="muted">لا توجد بيانات مفعّلة لحسابك بعد.</p>'}</div>
+ ${canView('ck')&&ckn.length?`<div class="card" style="border-color:#d64545;margin-bottom:10px"><h3 style="color:#b3261e">⚠ ألعاب لم تُشيَّك اليوم<span>${ckn.length}</span></h3>${ckn.map(g=>`<div class="dp-row"><span><b>${esc(g.name)}</b>${esc(respTxt(g.id))}</span><button class="b" style="padding:4px 10px;font-size:12px" onclick="startCk('${g.id}');go('ck')">بدء</button></div>`).join('')}</div>`:''}
+ ${canView('mt')&&open.length?`<div class="card" style="margin-bottom:10px"><h3>أعطال مفتوحة<span>${open.length}</span></h3><div class="dp-chips">${chips.map(([k,l])=>`<button class="dp-chip ${flt==k?'on':''}" onclick="DF.f='${k}';render()">${l}</button>`).join('')}</div>${(DF.allOpen?openF:openF.slice(0,3)).map(f=>`<div class="dp-row"><span><b>${esc(f.gn||'عام')}</b> — ${esc(f.desc).slice(0,65)} <span class="muted">(${f.date.slice(5)} · ${esc(f.sev)})</span></span></div>`).join('')||'<div class="muted">لا توجد أعطال مطابقة للفلتر.</div>'}${openF.length>3?`<div style="margin-top:8px;text-align:center"><button class="b g" style="padding:5px 12px;font-size:12px" onclick="DF.allOpen=DF.allOpen?0:1;render()">${DF.allOpen?'إخفاء الباقي':'عرض الكل ('+openF.length+')'}</button></div>`:''}</div>`:''}
+ ${canView('mt')&&pms.length?`<div class="card" style="margin-bottom:10px"><h3>صيانة وقائية مستحقة<span>${pms.length}</span></h3>${(DF.allPm?pms:pms.slice(0,3)).map(i=>`<div class="dp-row"><span><b>${esc(i.x.gn||'عام')}</b> — ${esc(i.x.task)}</span><span style="color:${i.st=='late'?'#b3261e':'#d9770e'};font-weight:700">${pmLb(i)}</span></div>`).join('')}${pms.length>3?`<div style="margin-top:8px;text-align:center"><button class="b g" style="padding:5px 12px;font-size:12px" onclick="DF.allPm=DF.allPm?0:1;render()">${DF.allPm?'إخفاء الباقي':'عرض الكل ('+pms.length+')'}</button></div>`:''}</div>`:''}
+ ${(canView('shifts')||canView('day'))&&un.length?`<div class="card" style="margin-bottom:10px"><h3>على شفت عمل وغير موزعين<span>${un.length}</span></h3><p style="margin:0">${un.map(e=>esc(e.name)).join('، ')}</p></div>`:''}
+ ${bbar}`;
+}
 function mrDoc(m){const f=m+'-01',t=fmt(new Date(+m.slice(0,4),+m.slice(5),0)),nd2=nd(f,t)+1,T=Object.values(CK).filter(r=>r.date>=f&&r.date<=t);
  const rows=S.emps.map(e=>{let w=0,l=0;const ty={};for(let i=0;i<nd2;i++){const v=shiftOf(e.id,add(f,i));if(!v)continue;if(isWork(v))w++;else{l++;ty[v]=(ty[v]||0)+1}}return {e,w,l,ty}}),tw=rows.reduce((a,r)=>a+r.w,0),tl=rows.reduce((a,r)=>a+r.l,0);
  const kp=(l,v)=>`<div style="flex:1;min-width:110px;border:1px solid #ddd6c3;border-radius:8px;padding:8px;text-align:center"><div style="font-size:11px;color:#6b7f86">${l}</div><div style="font-size:21px;font-weight:bold">${v}</div></div>`;
